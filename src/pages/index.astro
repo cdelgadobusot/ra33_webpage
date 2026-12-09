@@ -1,218 +1,413 @@
 ---
 import BaseHead from '../components/BaseHead.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import '../styles/home.css';
 
-const heroImage =
-	'https://media.licdn.com/dms/image/v2/D4E03AQGQw9QGHCtX_g/profile-displayphoto-shrink_800_800/B4EZbftPfDGkAc-/0/1747509902785?e=1772064000&v=beta&t=2VOVAS9ESShSf20sMjFyYlKohu0SSkxU6l4NSd9erK0';
+const AMAZON_URL = 'https://www.amazon.com/dp/B0HTMPR923';
+const EMAIL = 'aure@ra33.us';
+const year = new Date().getFullYear();
+const arrow =
+	'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h13M9 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+const tickerItems = Array.from({ length: 2 }, () => [
+	'tickerA',
+	'tickerB',
+	'tickerC',
+	'tickerD',
+]).flat();
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<BaseHead title={`${SITE_TITLE} — Aure D. Busot`} description={SITE_DESCRIPTION} />
+		<script is:inline>
+			document.documentElement.classList.add('js');
+			if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+		</script>
 	</head>
 	<body>
-		<div class="language-toggle" role="group" aria-label="Language">
-			<button class="language-button language-button--active" type="button" data-lang="en">English</button>
-			<button class="language-button" type="button" data-lang="es">Espanol</button>
-		</div>
-		<main class="page">
-			<section class="hero" id="top">
-				<h1 class="hero-title" data-i18n="heroTitle">RETIRED AT 33</h1>
-			</section>
+		<canvas class="book-canvas" id="book-canvas" aria-hidden="true"></canvas>
 
+		<header class="masthead">
+			<div class="masthead-bar">
+				<div class="language-toggle" role="group" aria-label="Language">
+					<button class="language-button language-button--active" type="button" data-lang="en">EN</button>
+					<button class="language-button" type="button" data-lang="es">ES</button>
+				</div>
+				<a class="wordmark" href="#top" aria-label="Retired at 33">Retired at<b>33</b></a>
+				<a class="btn btn--solid masthead-buy" href={AMAZON_URL} target="_blank" rel="noopener">
+					<span data-i18n="buyShort">Buy the book</span>
+				</a>
+			</div>
 			<nav class="primary-nav" aria-label="Primary">
+				<a href="#book" data-i18n="navBook">Book</a>
+				<a href="#preview" data-i18n="navPreview">Look inside</a>
 				<a href="#connect" data-i18n="navConnect">Connect</a>
 				<a href="#call" data-i18n="navCall">Call</a>
-				<a href="#book" data-i18n="navBook">Book</a>
 				<a href="#videos" data-i18n="navVideos">Videos</a>
 				<a href="#charity" data-i18n="navCharity">Charity</a>
+				<a href="#contact" data-i18n="navContact">Contact</a>
 			</nav>
+			<div class="scroll-progress" aria-hidden="true"></div>
+		</header>
 
-			<section class="feature-video" aria-label="Featured image">
-				<div class="video-frame">
-					<img
-						class="hero-media"
-						src={heroImage}
-						alt="Featured portrait"
-						loading="lazy"
-						decoding="async"
-					/>
+		<main class="page">
+			<!-- ============ HERO: scroll-pinned 3D book ============ -->
+			<section class="hero" id="top">
+				<div class="hero-markers" aria-hidden="true">
+					<div style="top: 50vh" data-book-anchor data-book-target="#hero-slot" data-book-rot="0,0.015,0"></div>
+					<div style="top: 135vh" data-book-anchor data-book-target="#hero-slot" data-book-rot="0.5,0,0"></div>
+					<div style="top: 220vh" data-book-anchor data-book-target="#hero-slot" data-book-rot="0.95,0.02,-0.01"></div>
+				</div>
+
+				<div class="hero-stage" data-step="0">
+					<h1 class="hero-title">
+						<span class="sr-only">Retired at 33 — Aure D. Busot</span>
+						<span class="hero-line hero-line--1" aria-hidden="true"><span>Retired</span></span>
+						<span class="hero-line hero-line--2" aria-hidden="true"><span>At <span class="hero-33">33</span></span></span>
+					</h1>
+					<svg class="hero-brush" viewBox="0 0 300 40" aria-hidden="true">
+						<path d="M8 30 C 80 18, 180 12, 292 8"></path>
+					</svg>
+
+					<div class="hero-slot" id="hero-slot">
+						<img class="slot-fallback" src="/book/cover-front.jpg" alt="Retired at 33 book cover" />
+					</div>
+
+					<div class="hero-caption hero-caption--1">
+						<p class="label"><span class="stripe"></span><span data-i18n="heroKicker">A new book by</span></p>
+						<p class="hero-byline">Aure D. Busot</p>
+						<div class="scroll-hint label"><i></i><span data-i18n="scrollHint">Scroll to open</span></div>
+					</div>
+
+					<div class="hero-caption hero-caption--2">
+						<p class="label" data-i18n="heroSubKicker">The story</p>
+						<p class="hero-sub" data-i18n="heroSub">
+							How I walked away from the 9-to-5 through real estate, stocks, and multiple income streams.
+						</p>
+					</div>
+
+					<div class="hero-caption hero-caption--3">
+						<p class="label"><span class="stripe"></span><span data-i18n="heroAvailable">Available now in paperback</span></p>
+						<div class="hero-cta">
+							<a class="btn btn--solid" href={AMAZON_URL} target="_blank" rel="noopener">
+								<span data-i18n="buyAmazon">Buy on Amazon</span><Fragment set:html={arrow} />
+							</a>
+							<a class="btn" href="#preview"><span data-i18n="lookInside">Look inside</span></a>
+						</div>
+						<p class="roles">Consultant | Engineer | Investor | MBA</p>
+					</div>
+
+					<div class="hero-steps" aria-hidden="true"><span></span><span></span><span></span></div>
 				</div>
 			</section>
 
-			<section id="connect" class="section section--light">
-				<div class="section-inner">
-					<div class="section-header">
-						<p class="section-kicker" data-i18n="connectKicker">Connect</p>
-						<h2 data-i18n="connectTitle">Private notes for thoughtful collaborations.</h2>
-					</div>
-					<div class="section-body">
-						<p data-i18n="connectBody">
-							For brand partnerships, editorial collaborations, or long-term projects, reach out with
-							context and intent. Every inquiry is read with care.
-						</p>
-						<ul class="section-list">
-							<li data-i18n="connectItem1">Editorial features, interviews, and guest essays.</li>
-							<li data-i18n="connectItem2">Brand strategy sessions and narrative positioning.</li>
-							<li data-i18n="connectItem3">Quiet launches and discreet advisory support.</li>
-						</ul>
-						<a class="section-link" href="mailto:hello@retired33.com" data-i18n="connectLink">
-							Start the conversation
-						</a>
-					</div>
+			<div class="ticker" aria-hidden="true">
+				<div class="ticker-track">
+					{tickerItems.map((key) => <span data-i18n={key}></span>)}
 				</div>
-			</section>
+			</div>
 
-			<section id="call" class="section section--dark section--reverse">
-				<div class="section-inner">
-					<div class="section-header">
-						<p class="section-kicker" data-i18n="callKicker">Call</p>
-						<h2 data-i18n="callTitle">Schedule a short, focused call.</h2>
+			<!-- ============ THE BOOK ============ -->
+			<section id="book" class="book-section on-dark">
+				<div class="wrap">
+					<div class="section-head" data-reveal>
+						<p class="label" data-i18n="bookKicker">The book</p>
+						<p class="label">Retired at 33</p>
 					</div>
-					<div class="section-body">
-						<p data-i18n="callBody">
-							Select a time for a 20-minute check-in. We keep the agenda tight, the outcomes clear, and
-							the next steps immediate.
-						</p>
-						<ul class="section-list">
-							<li data-i18n="callItem1">Availability across CET, EST, and PST.</li>
-							<li data-i18n="callItem2">Pre-call notes to keep the conversation sharp.</li>
-							<li data-i18n="callItem3">Follow-up summary within 24 hours.</li>
-						</ul>
-						<a class="section-link" href="#book" data-i18n="callLink">Reserve a slot</a>
-					</div>
-				</div>
-			</section>
+					<div class="book-grid">
+						<div class="book-copy">
+							<h2 class="display" data-reveal data-i18n="bookTitle">
+								You can love your job and still want the freedom to decide how long you stay.
+							</h2>
+							<p class="lede" data-reveal style="--d: 0.1s" data-i18n="bookBody">
+								At eighteen, I was an engineering student starting from zero. By thirty-three, I owned four
+								properties and had built a stock portfolio that made my day job an option, not a necessity.
+								Retired at 33 is about achieving financial freedom through ownership.
+							</p>
 
-			<section id="book" class="section section--light">
-				<div class="section-inner">
-					<div class="section-header">
-						<p class="section-kicker" data-i18n="bookKicker">Book</p>
-						<h2 data-i18n="bookTitle">A forthcoming book on financial education.</h2>
-					</div>
-					<div class="section-body">
-						<p data-i18n="bookBody">
-							Launching soon, this guide turns money into a clear system: earn with intent, save with
-							discipline, invest with patience, and protect what you build.
-						</p>
-						<ul class="section-list">
-							<li data-i18n="bookItem1">A simple path from cash flow to long-term freedom.</li>
-							<li data-i18n="bookItem2">Real examples, practical exercises, and decision checklists.</li>
-							<li data-i18n="bookItem3">Short, focused chapters designed for action.</li>
-						</ul>
-						<a class="section-link" href="mailto:book@retired33.com" data-i18n="bookLink">
-							Get launch updates
-						</a>
-					</div>
-				</div>
-			</section>
+							<div class="stats" data-reveal style="--d: 0.15s">
+								<div class="stat">
+									<span class="stat-num" data-count="18">18</span>
+									<p data-i18n="stat1">An engineering student starting from zero.</p>
+								</div>
+								<div class="stat">
+									<span class="stat-num" data-count="4">4</span>
+									<p data-i18n="stat2">Properties owned by thirty-three.</p>
+								</div>
+								<div class="stat">
+									<span class="stat-num" data-count="33">33</span>
+									<p data-i18n="stat3">The age the day job became optional.</p>
+								</div>
+							</div>
 
-			<section id="videos" class="section section--dark section--reverse">
-				<div class="section-inner">
-					<div class="section-header">
-						<p class="section-kicker" data-i18n="videosKicker">Videos</p>
-						<h2 data-i18n="videosTitle">Short films and long-form conversations.</h2>
-					</div>
-					<div class="section-body">
-						<p data-i18n="videosBody">
-							A steady stream of clean, monochrome visuals — craft, collection stories, and candid
-							conversations with builders.
-						</p>
-						<ul class="section-list">
-							<li data-i18n="videosItem1">Studio walkthroughs and quiet desk rituals.</li>
-							<li data-i18n="videosItem2">Micro-documentaries on enduring design.</li>
-							<li data-i18n="videosItem3">Weekly video dispatches with written notes.</li>
-						</ul>
-						<a class="section-link" href="#top" data-i18n="videosLink">View the archive</a>
-					</div>
-				</div>
-			</section>
+							<ul class="pillars" data-reveal style="--d: 0.2s">
+								<li><div><strong data-i18n="pillar1">Real estate</strong><span data-i18n="pillar1Body">Owning property as the foundation for cash flow.</span></div></li>
+								<li><div><strong data-i18n="pillar2">Stocks</strong><span data-i18n="pillar2Body">A portfolio built with patience, not speculation.</span></div></li>
+								<li><div><strong data-i18n="pillar3">Multiple income streams</strong><span data-i18n="pillar3Body">So no single paycheck decides your future.</span></div></li>
+							</ul>
 
-			<section id="charity" class="section section--light">
-				<div class="section-inner">
-					<div class="section-header">
-						<p class="section-kicker" data-i18n="charityKicker">Charity</p>
-						<h2 data-i18n="charityTitle">Giving quietly, consistently, and with purpose.</h2>
-					</div>
-					<div class="section-body">
-						<p data-i18n="charityBody">
-							Each quarter, a portion of project revenue supports education and craft preservation
-							initiatives. Transparency is shared in the annual report.
-						</p>
-						<ul class="section-list">
-							<li data-i18n="charityItem1">Scholarships for emerging designers.</li>
-							<li data-i18n="charityItem2">Tool grants for independent makers.</li>
-							<li data-i18n="charityItem3">Community-led mentorship programs.</li>
-						</ul>
-						<a class="section-link" href="mailto:charity@retired33.com" data-i18n="charityLink">
-							Partner with the fund
-						</a>
+							<div class="actions" data-reveal style="--d: 0.25s">
+								<a class="btn btn--solid" href={AMAZON_URL} target="_blank" rel="noopener">
+									<span data-i18n="buyAmazon">Buy on Amazon</span><Fragment set:html={arrow} />
+								</a>
+							</div>
+						</div>
+
+						<div
+							class="book-slot"
+							id="book-slot"
+							data-book-anchor
+							data-book-target="#book-slot"
+							data-book-rot="0.92,0.01,0.015"
+						>
+							<img class="slot-fallback" src="/book/cover-front.jpg" alt="" loading="lazy" />
+						</div>
 					</div>
 				</div>
 			</section>
 
-			<section id="contact" class="section section--dark section--reverse">
-				<div class="section-inner">
-					<div class="section-header">
-						<p class="section-kicker" data-i18n="contactKicker">Contact</p>
-						<h2 data-i18n="contactTitle">Contactame con un mensaje directo.</h2>
+			<!-- ============ PREVIEW ============ -->
+			<section id="preview" class="preview-section">
+				<div class="wrap">
+					<div class="section-head" data-reveal>
+						<p class="label" data-i18n="previewKicker">Look inside</p>
+						<p class="label" data-i18n="previewKicker2">From the back cover</p>
 					</div>
-					<div class="section-body">
-						<p data-i18n="contactBody">
-							Escribe tu mensaje y lo recibire directamente en mi correo.
-						</p>
-						<form class="contact-form" action="mailto:aure@ar33.us" method="post" enctype="text/plain">
-							<label class="form-label">
+					<div class="preview-grid">
+						<div
+							class="preview-slot"
+							id="preview-slot"
+							data-book-anchor
+							data-book-target="#preview-slot"
+							data-book-rot="1.53,0.01,-0.01"
+						>
+							<img class="slot-fallback" src="/book/cover-back.jpg" alt="Back cover of Retired at 33" loading="lazy" />
+						</div>
+						<div>
+							<blockquote class="pullquote" data-reveal data-i18n="quote">
+								I wrote the book I wish I'd read at eighteen.
+							</blockquote>
+							<p class="pullquote-by" data-reveal>— Aure D. Busot</p>
+							<p class="preview-body" data-reveal style="--d: 0.1s" data-i18n="previewBody">
+								What does it mean to retire at 33? For me, it meant the freedom to leave my corporate career and
+								choose how to spend my time. Are you ready to take ownership of your financial future?
+							</p>
+							<dl class="specs" data-reveal style="--d: 0.15s">
+								<div><dt data-i18n="specAuthor">Author</dt><dd>Aure D. Busot</dd></div>
+								<div><dt data-i18n="specFormat">Format</dt><dd data-i18n="specFormatValue">Paperback</dd></div>
+								<div><dt data-i18n="specLanguage">Language</dt><dd data-i18n="specLanguageValue">English</dd></div>
+								<div><dt>ISBN-13</dt><dd>979-8165622694</dd></div>
+							</dl>
+							<div class="actions" data-reveal style="--d: 0.2s">
+								<a class="btn btn--solid" href={AMAZON_URL} target="_blank" rel="noopener">
+									<span data-i18n="sampleAmazon">Read a sample on Amazon</span><Fragment set:html={arrow} />
+								</a>
+								<a class="btn" href={AMAZON_URL} target="_blank" rel="noopener">
+									<span data-i18n="buyPaperback">Buy the paperback</span>
+								</a>
+							</div>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- ============ STORIES (existing sections) ============ -->
+			<section class="stories" aria-label="More">
+				<div data-book-anchor data-book-target="exit" data-book-rot="1.8,0.12,0.05" aria-hidden="true"></div>
+				<div class="wrap">
+					<div class="section-head" data-reveal>
+						<p class="label" data-i18n="moreKicker">Beyond the book</p>
+						<p class="label">Aure D. Busot</p>
+					</div>
+
+					<article id="connect" class="story" data-reveal>
+						<div><span class="story-index">01</span><p class="label" data-i18n="connectKicker">Connect</p></div>
+						<h3 data-i18n="connectTitle">Private notes for thoughtful collaborations.</h3>
+						<div class="story-body">
+							<p data-i18n="connectBody">
+								For brand partnerships, editorial collaborations, or long-term projects, reach out with context and
+								intent. Every inquiry is read with care.
+							</p>
+							<ul class="story-list">
+								<li data-i18n="connectItem1">Editorial features, interviews, and guest essays.</li>
+								<li data-i18n="connectItem2">Brand strategy sessions and narrative positioning.</li>
+								<li data-i18n="connectItem3">Quiet launches and discreet advisory support.</li>
+							</ul>
+							<a class="text-link" href="#contact" data-i18n="connectLink">Start the conversation</a>
+						</div>
+					</article>
+
+					<article id="call" class="story" data-reveal>
+						<div><span class="story-index">02</span><p class="label" data-i18n="callKicker">Call</p></div>
+						<h3 data-i18n="callTitle">Schedule a short, focused call.</h3>
+						<div class="story-body">
+							<p data-i18n="callBody">
+								Select a time for a 20-minute check-in. We keep the agenda tight, the outcomes clear, and the next
+								steps immediate.
+							</p>
+							<ul class="story-list">
+								<li data-i18n="callItem1">Availability across CET, EST, and PST.</li>
+								<li data-i18n="callItem2">Pre-call notes to keep the conversation sharp.</li>
+								<li data-i18n="callItem3">Follow-up summary within 24 hours.</li>
+							</ul>
+							<a class="text-link" href="#contact" data-i18n="callLink">Reserve a slot</a>
+						</div>
+					</article>
+
+					<article id="videos" class="story" data-reveal>
+						<div><span class="story-index">03</span><p class="label" data-i18n="videosKicker">Videos</p></div>
+						<h3 data-i18n="videosTitle">Short films and long-form conversations.</h3>
+						<div class="story-body">
+							<p data-i18n="videosBody">
+								A steady stream of clean, monochrome visuals — craft, collection stories, and candid conversations
+								with builders.
+							</p>
+							<ul class="story-list">
+								<li data-i18n="videosItem1">Studio walkthroughs and quiet desk rituals.</li>
+								<li data-i18n="videosItem2">Micro-documentaries on enduring design.</li>
+								<li data-i18n="videosItem3">Weekly video dispatches with written notes.</li>
+							</ul>
+							<a class="text-link" href="#top" data-i18n="videosLink">View the archive</a>
+						</div>
+					</article>
+
+					<article id="charity" class="story" data-reveal>
+						<div><span class="story-index">04</span><p class="label" data-i18n="charityKicker">Charity</p></div>
+						<h3 data-i18n="charityTitle">Giving quietly, consistently, and with purpose.</h3>
+						<div class="story-body">
+							<p data-i18n="charityBody">
+								Each quarter, a portion of project revenue supports education and craft preservation initiatives.
+								Transparency is shared in the annual report.
+							</p>
+							<ul class="story-list">
+								<li data-i18n="charityItem1">Scholarships for emerging designers.</li>
+								<li data-i18n="charityItem2">Tool grants for independent makers.</li>
+								<li data-i18n="charityItem3">Community-led mentorship programs.</li>
+							</ul>
+							<a class="text-link" href="#contact" data-i18n="charityLink">Partner with the fund</a>
+						</div>
+					</article>
+				</div>
+			</section>
+
+			<!-- ============ CONTACT → WhatsApp ============ -->
+			<section id="contact" class="contact-section on-dark">
+				<div class="wrap">
+					<div class="section-head" data-reveal>
+						<p class="label" data-i18n="contactKicker">Contact</p>
+						<p class="label" data-i18n="contactKicker2">More information</p>
+					</div>
+					<div class="contact-grid">
+						<div class="contact-aside" data-reveal>
+							<h2 class="display" data-i18n="contactTitle">Let's talk.</h2>
+							<p data-i18n="contactBody">
+								Questions about the book, speaking, or working together? Send a message and it goes straight to
+								Aure.
+							</p>
+							<p class="label" style="margin-top: 2rem" data-i18n="contactEmailKicker">Prefer email?</p>
+							<a class="contact-mail" href={`mailto:${EMAIL}`}>{EMAIL}</a>
+						</div>
+
+						<form class="contact-form" id="contact-form" novalidate data-reveal style="--d: 0.1s">
+							<label class="field">
 								<span data-i18n="contactNameLabel">Name</span>
-								<input
-									type="text"
-									name="name"
-									required
-									data-i18n-placeholder="contactNamePlaceholder"
-									placeholder="Your name"
-								/>
+								<input type="text" name="name" required autocomplete="name" data-i18n-placeholder="contactNamePlaceholder" placeholder="Your name" />
 							</label>
-							<label class="form-label">
+							<label class="field">
 								<span data-i18n="contactEmailLabel">Email</span>
-								<input
-									type="email"
-									name="email"
-									required
-									data-i18n-placeholder="contactEmailPlaceholder"
-									placeholder="Your email"
-								/>
+								<input type="email" name="email" required autocomplete="email" data-i18n-placeholder="contactEmailPlaceholder" placeholder="you@email.com" />
 							</label>
-							<label class="form-label">
+							<label class="field field--full">
+								<span data-i18n="contactTopicLabel">I'm interested in</span>
+								<select name="topic">
+									<option value="book" data-i18n="topicBook">The book</option>
+									<option value="speaking" data-i18n="topicSpeaking">Speaking & events</option>
+									<option value="consulting" data-i18n="topicConsulting">Consulting</option>
+									<option value="other" data-i18n="topicOther">Something else</option>
+								</select>
+							</label>
+							<label class="field field--full">
 								<span data-i18n="contactMessageLabel">Message</span>
-								<textarea
-									name="message"
-									rows="5"
-									required
-									data-i18n-placeholder="contactMessagePlaceholder"
-									placeholder="Write your message"
-								></textarea>
+								<textarea name="message" rows="4" required data-i18n-placeholder="contactMessagePlaceholder" placeholder="Write your message"></textarea>
 							</label>
-							<button class="form-button" type="submit" data-i18n="contactSubmit">Send message</button>
+							<p class="form-status" role="status" aria-live="polite"></p>
+							<div class="form-foot">
+								<button class="btn btn--solid" type="submit">
+									<span data-i18n="contactSubmit">Send via WhatsApp</span><Fragment set:html={arrow} />
+								</button>
+								<p class="form-note" data-i18n="contactNote">Opens WhatsApp with your message ready to send.</p>
+							</div>
 						</form>
 					</div>
 				</div>
 			</section>
 
-			<footer class="site-footer" data-i18n="footerText">
-				Copyright 2026 Retired at 33. All rights reserved.
+			<footer class="site-footer">
+				<div class="wrap">
+					<p class="footer-mark" aria-hidden="true">Retired at <b>33</b></p>
+					<div class="footer-rule" data-reveal></div>
+					<div class="footer-row label">
+						<span>© {year} Retired at 33 · <span data-i18n="rights">All rights reserved.</span></span>
+						<a href={AMAZON_URL} target="_blank" rel="noopener" data-i18n="footerAmazon">Available on Amazon</a>
+						<a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+					</div>
+				</div>
 			</footer>
 		</main>
 
 		<script>
-			const translations = {
+			import { initBook } from '../scripts/book3d';
+
+			const WHATSAPP = '18132352487';
+
+			const translations: Record<string, Record<string, string>> = {
 				en: {
-					heroTitle: 'RETIRED AT 33',
+					buyShort: 'Buy the book',
+					navBook: 'Book',
+					navPreview: 'Look inside',
 					navConnect: 'Connect',
 					navCall: 'Call',
-					navBook: 'Book',
 					navVideos: 'Videos',
 					navCharity: 'Charity',
+					navContact: 'Contact',
+					heroKicker: 'A new book by',
+					scrollHint: 'Scroll to open',
+					heroSubKicker: 'The story',
+					heroSub: 'How I walked away from the 9-to-5 through real estate, stocks, and multiple income streams.',
+					heroAvailable: 'Available now in paperback',
+					buyAmazon: 'Buy on Amazon',
+					lookInside: 'Look inside',
+					tickerA: 'Retired at 33',
+					tickerB: 'Available now on Amazon',
+					tickerC: 'Aure D. Busot',
+					tickerD: 'Financial freedom through ownership',
+					bookKicker: 'The book',
+					bookTitle: 'You can love your job and still want the freedom to decide how long you stay.',
+					bookBody:
+						'At eighteen, I was an engineering student starting from zero. By thirty-three, I owned four properties and had built a stock portfolio that made my day job an option, not a necessity. Retired at 33 is about achieving financial freedom through ownership.',
+					stat1: 'An engineering student starting from zero.',
+					stat2: 'Properties owned by thirty-three.',
+					stat3: 'The age the day job became optional.',
+					pillar1: 'Real estate',
+					pillar1Body: 'Owning property as the foundation for cash flow.',
+					pillar2: 'Stocks',
+					pillar2Body: 'A portfolio built with patience, not speculation.',
+					pillar3: 'Multiple income streams',
+					pillar3Body: 'So no single paycheck decides your future.',
+					previewKicker: 'Look inside',
+					previewKicker2: 'From the back cover',
+					quote: "I wrote the book I wish I'd read at eighteen.",
+					previewBody:
+						'What does it mean to retire at 33? For me, it meant the freedom to leave my corporate career and choose how to spend my time. Are you ready to take ownership of your financial future?',
+					specAuthor: 'Author',
+					specFormat: 'Format',
+					specFormatValue: 'Paperback',
+					specLanguage: 'Language',
+					specLanguageValue: 'English',
+					sampleAmazon: 'Read a sample on Amazon',
+					buyPaperback: 'Buy the paperback',
+					moreKicker: 'Beyond the book',
 					connectKicker: 'Connect',
 					connectTitle: 'Private notes for thoughtful collaborations.',
 					connectBody:
@@ -229,14 +424,6 @@ const heroImage =
 					callItem2: 'Pre-call notes to keep the conversation sharp.',
 					callItem3: 'Follow-up summary within 24 hours.',
 					callLink: 'Reserve a slot',
-					bookKicker: 'Book',
-					bookTitle: 'A forthcoming book on financial education.',
-					bookBody:
-						'Launching soon, this guide turns money into a clear system: earn with intent, save with discipline, invest with patience, and protect what you build.',
-					bookItem1: 'A simple path from cash flow to long-term freedom.',
-					bookItem2: 'Real examples, practical exercises, and decision checklists.',
-					bookItem3: 'Short, focused chapters designed for action.',
-					bookLink: 'Get launch updates',
 					videosKicker: 'Videos',
 					videosTitle: 'Short films and long-form conversations.',
 					videosBody:
@@ -254,432 +441,264 @@ const heroImage =
 					charityItem3: 'Community-led mentorship programs.',
 					charityLink: 'Partner with the fund',
 					contactKicker: 'Contact',
-					contactTitle: 'Contact me with a direct message.',
-					contactBody: 'Write your message and it will reach me directly by email.',
+					contactKicker2: 'More information',
+					contactTitle: "Let's talk.",
+					contactBody:
+						'Questions about the book, speaking, or working together? Send a message and it goes straight to Aure.',
+					contactEmailKicker: 'Prefer email?',
 					contactNameLabel: 'Name',
 					contactNamePlaceholder: 'Your name',
 					contactEmailLabel: 'Email',
-					contactEmailPlaceholder: 'Your email',
+					contactEmailPlaceholder: 'you@email.com',
+					contactTopicLabel: "I'm interested in",
+					topicBook: 'The book',
+					topicSpeaking: 'Speaking & events',
+					topicConsulting: 'Consulting',
+					topicOther: 'Something else',
 					contactMessageLabel: 'Message',
 					contactMessagePlaceholder: 'Write your message',
-					contactSubmit: 'Send message',
-					footerText: 'Copyright 2026 Retired at 33. All rights reserved.',
+					contactSubmit: 'Send via WhatsApp',
+					contactNote: 'Opens WhatsApp with your message ready to send.',
+					formMissing: 'Please fill in your name, a valid email, and a message.',
+					formOpened: 'WhatsApp opened in a new tab — just press send.',
+					waGreeting: 'Hi Aure, I’m {name} ({email}).',
+					waTopic: 'Interested in: {topic}',
+					rights: 'All rights reserved.',
+					footerAmazon: 'Available on Amazon',
 				},
 				es: {
-					heroTitle: 'RETIRADO A LOS 33',
+					buyShort: 'Comprar',
+					navBook: 'Libro',
+					navPreview: 'Vistazo',
 					navConnect: 'Conectar',
 					navCall: 'Llamar',
-					navBook: 'Libro',
 					navVideos: 'Videos',
 					navCharity: 'Caridad',
+					navContact: 'Contacto',
+					heroKicker: 'El nuevo libro de',
+					scrollHint: 'Desliza para abrir',
+					heroSubKicker: 'La historia',
+					heroSub: 'Cómo dejé el 9 a 5 a través de bienes raíces, acciones y múltiples fuentes de ingreso.',
+					heroAvailable: 'Disponible ya en tapa blanda',
+					buyAmazon: 'Comprar en Amazon',
+					lookInside: 'Echar un vistazo',
+					tickerA: 'Retired at 33',
+					tickerB: 'Disponible ya en Amazon',
+					tickerC: 'Aure D. Busot',
+					tickerD: 'Libertad financiera a través de la propiedad',
+					bookKicker: 'El libro',
+					bookTitle: 'Puedes amar tu trabajo y aun así querer la libertad de decidir cuánto tiempo te quedas.',
+					bookBody:
+						'A los dieciocho era un estudiante de ingeniería empezando desde cero. A los treinta y tres tenía cuatro propiedades y un portafolio de acciones que convirtió mi trabajo en una opción, no en una necesidad. Retired at 33 trata de alcanzar la libertad financiera a través de la propiedad.',
+					stat1: 'Un estudiante de ingeniería empezando desde cero.',
+					stat2: 'Propiedades a los treinta y tres.',
+					stat3: 'La edad en que el trabajo se volvió opcional.',
+					pillar1: 'Bienes raíces',
+					pillar1Body: 'La propiedad como base del flujo de caja.',
+					pillar2: 'Acciones',
+					pillar2Body: 'Un portafolio construido con paciencia, no con especulación.',
+					pillar3: 'Múltiples fuentes de ingreso',
+					pillar3Body: 'Para que ningún sueldo decida tu futuro.',
+					previewKicker: 'Un vistazo',
+					previewKicker2: 'De la contraportada',
+					quote: 'Escribí el libro que me hubiera gustado leer a los dieciocho.',
+					previewBody:
+						'¿Qué significa retirarse a los 33? Para mí, fue la libertad de dejar mi carrera corporativa y elegir cómo usar mi tiempo. ¿Estás listo para tomar las riendas de tu futuro financiero?',
+					specAuthor: 'Autor',
+					specFormat: 'Formato',
+					specFormatValue: 'Tapa blanda',
+					specLanguage: 'Idioma',
+					specLanguageValue: 'Inglés',
+					sampleAmazon: 'Leer una muestra en Amazon',
+					buyPaperback: 'Comprar el libro',
+					moreKicker: 'Más allá del libro',
 					connectKicker: 'Conectar',
 					connectTitle: 'Notas privadas para colaboraciones con criterio.',
 					connectBody:
-						'Para alianzas de marca, colaboraciones editoriales o proyectos de largo plazo, escribe con contexto e intencion. Cada consulta se lee con cuidado.',
+						'Para alianzas de marca, colaboraciones editoriales o proyectos de largo plazo, escribe con contexto e intención. Cada consulta se lee con cuidado.',
 					connectItem1: 'Features editoriales, entrevistas y ensayos invitados.',
 					connectItem2: 'Sesiones de estrategia de marca y narrativa.',
-					connectItem3: 'Lanzamientos discretos y asesoria confidencial.',
-					connectLink: 'Iniciar la conversacion',
+					connectItem3: 'Lanzamientos discretos y asesoría confidencial.',
+					connectLink: 'Iniciar la conversación',
 					callKicker: 'Llamar',
 					callTitle: 'Agenda una llamada corta y enfocada.',
 					callBody:
 						'Elige un horario para un check-in de 20 minutos. Mantenemos la agenda precisa, los resultados claros y los siguientes pasos inmediatos.',
 					callItem1: 'Disponibilidad en CET, EST y PST.',
-					callItem2: 'Notas previas para una conversacion precisa.',
+					callItem2: 'Notas previas para una conversación precisa.',
 					callItem3: 'Resumen de seguimiento en 24 horas.',
 					callLink: 'Reservar un espacio',
-					bookKicker: 'Libro',
-					bookTitle: 'Un libro proximo sobre educacion financiera.',
-					bookBody:
-						'Se lanza pronto: una guia clara para ganar con intencion, ahorrar con disciplina, invertir con paciencia y proteger lo que construyes.',
-					bookItem1: 'Un camino simple del flujo de caja a la libertad financiera.',
-					bookItem2: 'Ejemplos reales, ejercicios practicos y listas de decision.',
-					bookItem3: 'Capitulos cortos y directos para pasar a la accion.',
-					bookLink: 'Recibir novedades',
 					videosKicker: 'Videos',
 					videosTitle: 'Cortos y conversaciones de largo formato.',
 					videosBody:
-						'Un flujo constante de visuales limpios y monocromos: oficio, historias de coleccion y charlas con constructores.',
+						'Un flujo constante de visuales limpios y monocromos: oficio, historias de colección y charlas con constructores.',
 					videosItem1: 'Recorridos de estudio y rituales de escritorio.',
-					videosItem2: 'Micro-documentales sobre diseno duradero.',
+					videosItem2: 'Micro-documentales sobre diseño duradero.',
 					videosItem3: 'Despachos semanales en video con notas escritas.',
 					videosLink: 'Ver el archivo',
 					charityKicker: 'Caridad',
-					charityTitle: 'Dar en silencio, de forma constante y con proposito.',
+					charityTitle: 'Dar en silencio, de forma constante y con propósito.',
 					charityBody:
-						'Cada trimestre, una parte de los ingresos apoya iniciativas de educacion y preservacion del oficio. La transparencia se comparte en el informe anual.',
-					charityItem1: 'Becas para disenadores emergentes.',
+						'Cada trimestre, una parte de los ingresos apoya iniciativas de educación y preservación del oficio. La transparencia se comparte en el informe anual.',
+					charityItem1: 'Becas para diseñadores emergentes.',
 					charityItem2: 'Apoyo en herramientas para makers independientes.',
-					charityItem3: 'Programas de mentoria liderados por la comunidad.',
+					charityItem3: 'Programas de mentoría liderados por la comunidad.',
 					charityLink: 'Colaborar con el fondo',
-					contactKicker: 'Contactame',
-					contactTitle: 'Contactame con un mensaje directo.',
-					contactBody: 'Escribe tu mensaje y lo recibire directamente en mi correo.',
+					contactKicker: 'Contacto',
+					contactKicker2: 'Más información',
+					contactTitle: 'Hablemos.',
+					contactBody:
+						'¿Preguntas sobre el libro, conferencias o trabajar juntos? Envía un mensaje y le llega directo a Aure.',
+					contactEmailKicker: '¿Prefieres correo?',
 					contactNameLabel: 'Nombre',
 					contactNamePlaceholder: 'Tu nombre',
 					contactEmailLabel: 'Correo',
-					contactEmailPlaceholder: 'Tu correo',
+					contactEmailPlaceholder: 'tu@correo.com',
+					contactTopicLabel: 'Me interesa',
+					topicBook: 'El libro',
+					topicSpeaking: 'Conferencias y eventos',
+					topicConsulting: 'Consultoría',
+					topicOther: 'Otra cosa',
 					contactMessageLabel: 'Mensaje',
 					contactMessagePlaceholder: 'Escribe tu mensaje',
-					contactSubmit: 'Enviar mensaje',
-					footerText: 'Copyright 2026 Retired at 33. Todos los derechos reservados.',
+					contactSubmit: 'Enviar por WhatsApp',
+					contactNote: 'Abre WhatsApp con tu mensaje listo para enviar.',
+					formMissing: 'Completa tu nombre, un correo válido y un mensaje.',
+					formOpened: 'WhatsApp se abrió en otra pestaña: solo presiona enviar.',
+					waGreeting: 'Hola Aure, soy {name} ({email}).',
+					waTopic: 'Me interesa: {topic}',
+					rights: 'Todos los derechos reservados.',
+					footerAmazon: 'Disponible en Amazon',
 				},
 			};
 
-			const languageButtons = document.querySelectorAll('[data-lang]');
-			const i18nElements = document.querySelectorAll('[data-i18n]');
-			const placeholderElements = document.querySelectorAll('[data-i18n-placeholder]');
-			let currentLanguage = localStorage.getItem('language') || 'en';
+			/* ---------- i18n ---------- */
+			const languageButtons = document.querySelectorAll<HTMLButtonElement>('[data-lang]');
+			let currentLanguage = 'en';
+			try {
+				currentLanguage = localStorage.getItem('language') || 'en';
+			} catch {}
+			const t = (key: string) => translations[currentLanguage][key] ?? translations.en[key] ?? '';
 
-			const setLanguage = (lang) => {
+			const setLanguage = (lang: string) => {
 				currentLanguage = translations[lang] ? lang : 'en';
-				const dictionary = translations[currentLanguage];
-				i18nElements.forEach((element) => {
-					const key = element.getAttribute('data-i18n');
-					if (key && dictionary[key]) {
-						element.textContent = dictionary[key];
-					}
+				document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
+					const value = t(el.dataset.i18n!);
+					if (value) el.textContent = value;
 				});
-				placeholderElements.forEach((element) => {
-					const key = element.getAttribute('data-i18n-placeholder');
-					if (key && dictionary[key]) {
-						element.setAttribute('placeholder', dictionary[key]);
-					}
+				document.querySelectorAll<HTMLElement>('[data-i18n-placeholder]').forEach((el) => {
+					const value = t(el.dataset.i18nPlaceholder!);
+					if (value) el.setAttribute('placeholder', value);
 				});
 				document.documentElement.lang = currentLanguage;
-				languageButtons.forEach((button) => {
-					button.classList.toggle('language-button--active', button.dataset.lang === currentLanguage);
-				});
-				localStorage.setItem('language', currentLanguage);
+				languageButtons.forEach((b) =>
+					b.classList.toggle('language-button--active', b.dataset.lang === currentLanguage),
+				);
+				try {
+					localStorage.setItem('language', currentLanguage);
+				} catch {}
 			};
-
-			languageButtons.forEach((button) => {
-				button.addEventListener('click', () => setLanguage(button.dataset.lang));
-			});
-
+			languageButtons.forEach((b) => b.addEventListener('click', () => setLanguage(b.dataset.lang!)));
 			setLanguage(currentLanguage);
+
+			/* ---------- 3D book ---------- */
+			const canvas = document.getElementById('book-canvas') as HTMLCanvasElement;
+			initBook(canvas).catch(() => document.documentElement.classList.add('no-webgl'));
+
+			/* ---------- hero steps + scroll progress + active nav ---------- */
+			const hero = document.querySelector<HTMLElement>('.hero')!;
+			const stage = document.querySelector<HTMLElement>('.hero-stage')!;
+			const progressBar = document.querySelector<HTMLElement>('.scroll-progress')!;
+			const navLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.primary-nav a'));
+			const sections = navLinks
+				.map((a) => document.querySelector<HTMLElement>(a.getAttribute('href')!))
+				.filter(Boolean) as HTMLElement[];
+
+			let ticking = false;
+			const onScroll = () => {
+				ticking = false;
+				const y = window.scrollY;
+				const vh = window.innerHeight;
+				const span = hero.offsetHeight - stage.offsetHeight;
+				const hp = Math.min(1, Math.max(0, y / Math.max(1, span)));
+				stage.style.setProperty('--hp', hp.toFixed(3));
+				stage.dataset.step = hp < 0.28 ? '0' : hp < 0.66 ? '1' : '2';
+				document.querySelector<HTMLElement>('.hero-title')!.style.setProperty('--hp', hp.toFixed(3));
+
+				const max = document.documentElement.scrollHeight - vh;
+				progressBar.style.setProperty('--p', (y / Math.max(1, max)).toFixed(4));
+
+				let active = -1;
+				sections.forEach((s, i) => {
+					if (s.getBoundingClientRect().top < vh * 0.45) active = i;
+				});
+				navLinks.forEach((a, i) => a.classList.toggle('is-active', i === active));
+			};
+			window.addEventListener(
+				'scroll',
+				() => {
+					if (!ticking) {
+						ticking = true;
+						requestAnimationFrame(onScroll);
+					}
+				},
+				{ passive: true },
+			);
+			onScroll();
+
+			/* ---------- reveal + count-up ---------- */
+			const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			const countUp = (el: HTMLElement) => {
+				const end = Number(el.dataset.count);
+				if (reduced) return;
+				const start = performance.now();
+				const dur = 1400;
+				const step = (now: number) => {
+					const p = Math.min(1, (now - start) / dur);
+					el.textContent = String(Math.round(end * (1 - Math.pow(1 - p, 3))));
+					if (p < 1) requestAnimationFrame(step);
+				};
+				requestAnimationFrame(step);
+			};
+			const io = new IntersectionObserver(
+				(entries) => {
+					entries.forEach((e) => {
+						if (!e.isIntersecting) return;
+						e.target.classList.add('is-in');
+						e.target.querySelectorAll<HTMLElement>('[data-count]').forEach(countUp);
+						io.unobserve(e.target);
+					});
+				},
+				{ threshold: 0.18, rootMargin: '0px 0px -6% 0px' },
+			);
+			document.querySelectorAll('[data-reveal]').forEach((el) => io.observe(el));
+
+			/* ---------- contact → WhatsApp ---------- */
+			const form = document.getElementById('contact-form') as HTMLFormElement;
+			const status = form.querySelector<HTMLElement>('.form-status')!;
+			form.addEventListener('submit', (event) => {
+				event.preventDefault();
+				const data = new FormData(form);
+				const name = String(data.get('name') || '').trim();
+				const email = String(data.get('email') || '').trim();
+				const message = String(data.get('message') || '').trim();
+				const select = form.elements.namedItem('topic') as HTMLSelectElement;
+				const topic = select.options[select.selectedIndex]?.textContent?.trim() || '';
+				const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+				if (!name || !emailOk || !message) {
+					status.textContent = t('formMissing');
+					return;
+				}
+				const text = [
+					t('waGreeting').replace('{name}', name).replace('{email}', email),
+					t('waTopic').replace('{topic}', topic),
+					'',
+					message,
+				].join('\n');
+				window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+				status.textContent = t('formOpened');
+				form.reset();
+			});
 		</script>
-
-		<style>
-			.page {
-				display: flex;
-				flex-direction: column;
-				gap: 2.5rem;
-			}
-
-			.language-toggle {
-				position: fixed;
-				top: 1.5rem;
-				right: 1.5rem;
-				display: flex;
-				gap: 0.65rem;
-				padding: 0.35rem;
-				background: rgba(255, 255, 255, 0.9);
-				border: 1px solid rgb(var(--black));
-				z-index: 10;
-			}
-
-			.language-button {
-				background: transparent;
-				border: 1px solid rgb(var(--black));
-				color: rgb(var(--black));
-				font-family: inherit;
-				font-size: 0.6rem;
-				letter-spacing: 0.25em;
-				text-transform: uppercase;
-				padding: 0.45rem 0.8rem;
-				cursor: pointer;
-			}
-
-			.language-button--active {
-				background: rgb(var(--black));
-				color: rgb(var(--white));
-			}
-
-			.hero {
-				text-align: center;
-				margin-top: 2.5rem;
-				display: flex;
-				flex-direction: column;
-				gap: 1rem;
-			}
-
-			.hero-kicker {
-				text-transform: uppercase;
-				letter-spacing: 0.45em;
-				font-size: 0.7rem;
-				font-weight: 600;
-				margin: 0;
-			}
-
-			.hero-title {
-				font-size: clamp(2.8rem, 5vw, 5rem);
-				font-weight: 700;
-				margin: 0;
-			}
-
-			.hero-subtitle {
-				font-size: clamp(1rem, 1.8vw, 1.2rem);
-				font-weight: 300;
-				max-width: 720px;
-				margin: 0 auto;
-				color: rgb(var(--gray-dark));
-			}
-
-			.primary-nav {
-				display: flex;
-				justify-content: center;
-				align-items: center;
-				gap: 2.5rem;
-				flex-wrap: wrap;
-				padding: 1.2rem 0;
-				border-top: 1px solid rgb(var(--black));
-				border-bottom: 1px solid rgb(var(--black));
-				text-transform: uppercase;
-				letter-spacing: 0.12em;
-				font-size: clamp(1.1rem, 2.2vw, 2.2rem);
-				font-weight: 600;
-				line-height: 1.1;
-				white-space: nowrap;
-			}
-
-			.primary-nav a {
-				position: relative;
-				padding: 0.2rem 0;
-			}
-
-			.primary-nav a::after {
-				content: '';
-				position: absolute;
-				left: 0;
-				bottom: -0.4rem;
-				height: 1px;
-				width: 100%;
-				background: rgb(var(--black));
-				transform: scaleX(0);
-				transform-origin: right;
-				transition: transform 0.3s ease;
-			}
-
-			.primary-nav a:hover::after,
-			.primary-nav a:focus-visible::after {
-				transform: scaleX(1);
-				transform-origin: left;
-			}
-
-
-			.feature-video {
-				display: flex;
-				flex-direction: column;
-				gap: 1rem;
-			}
-
-			.video-frame {
-				position: relative;
-				border: 1px solid rgb(var(--black));
-				overflow: hidden;
-				background: rgb(var(--black));
-				width: min(980px, 100%);
-				margin: 0 auto;
-			}
-
-			.hero-media {
-				width: 100%;
-				height: min(72vh, 640px);
-				object-fit: cover;
-				object-position: center top;
-				display: block;
-			}
-
-			.video-caption {
-				font-size: 0.95rem;
-				font-weight: 400;
-				margin: 0;
-				color: rgb(var(--gray-dark));
-				text-align: center;
-			}
-
-			.section {
-				--section-bg: rgb(var(--white));
-				--section-fg: rgb(var(--black));
-				--section-border: rgba(0, 0, 0, 0.15);
-				background: var(--section-bg);
-				color: var(--section-fg);
-				width: 100vw;
-				margin-left: calc(50% - 50vw);
-				margin-right: calc(50% - 50vw);
-				padding: 6.5rem 0;
-				border-top: 1px solid var(--section-border);
-				scroll-margin-top: 2.5rem;
-			}
-
-			.section--dark {
-				--section-bg: rgb(var(--black));
-				--section-fg: rgb(var(--white));
-				--section-border: rgba(255, 255, 255, 0.2);
-			}
-
-			.section-inner {
-				width: min(1200px, 100% - 3rem);
-				margin: 0 auto;
-				display: grid;
-				grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-				gap: 3.75rem;
-				align-items: start;
-			}
-
-			.section--reverse .section-header {
-				order: 2;
-				text-align: right;
-			}
-
-			.section--reverse .section-body {
-				order: 1;
-			}
-
-			.section a {
-				color: inherit;
-			}
-
-			.section h2,
-			.section h3,
-			.section h4,
-			.section h5,
-			.section h6 {
-				color: inherit;
-			}
-
-			.section-kicker {
-				text-transform: uppercase;
-				letter-spacing: 0.3em;
-				font-size: 0.7rem;
-				font-weight: 600;
-				margin: 0;
-				opacity: 0.7;
-			}
-
-			.section-body {
-				display: flex;
-				flex-direction: column;
-				gap: 2rem;
-			}
-
-			.section-body p {
-				margin: 0;
-			}
-
-			.section-list {
-				list-style: none;
-				padding: 0;
-				margin: 0;
-				display: grid;
-				gap: 1.2rem;
-			}
-
-			.section-list li {
-				padding-top: 0.85rem;
-				border-top: 1px solid var(--section-border);
-				font-weight: 500;
-			}
-
-			.section-link {
-				align-self: flex-start;
-				text-transform: uppercase;
-				letter-spacing: 0.25em;
-				font-size: 0.72rem;
-				font-weight: 600;
-				padding-bottom: 0.4rem;
-				border-bottom: 1px solid currentColor;
-			}
-
-			.contact-form {
-				display: grid;
-				gap: 1.5rem;
-			}
-
-			.form-label {
-				display: grid;
-				gap: 0.6rem;
-				font-weight: 500;
-			}
-
-			.form-label span {
-				text-transform: uppercase;
-				letter-spacing: 0.25em;
-				font-size: 0.65rem;
-			}
-
-			.form-label input,
-			.form-label textarea {
-				width: 100%;
-				background: transparent;
-				border: 1px solid currentColor;
-				color: inherit;
-				font-family: inherit;
-				padding: 0.85rem 1rem;
-			}
-
-			.form-label input::placeholder,
-			.form-label textarea::placeholder {
-				color: inherit;
-				opacity: 0.6;
-			}
-
-			.form-button {
-				align-self: flex-start;
-				background: transparent;
-				border: 1px solid currentColor;
-				color: inherit;
-				font-family: inherit;
-				text-transform: uppercase;
-				letter-spacing: 0.25em;
-				font-size: 0.7rem;
-				font-weight: 600;
-				padding: 0.9rem 1.7rem;
-				cursor: pointer;
-			}
-
-			.form-button:hover,
-			.form-button:focus-visible {
-				background: currentColor;
-				color: var(--section-bg);
-			}
-
-			.site-footer {
-				padding: 3rem 0 1rem;
-				text-align: center;
-				font-size: 0.7rem;
-				letter-spacing: 0.3em;
-				text-transform: uppercase;
-				font-weight: 600;
-			}
-
-			@media (max-width: 900px) {
-				.section-inner {
-					grid-template-columns: 1fr;
-				}
-
-				.section--reverse .section-header {
-					order: 1;
-					text-align: left;
-				}
-
-				.section--reverse .section-body {
-					order: 2;
-				}
-			}
-
-			@media (max-width: 600px) {
-				.primary-nav {
-					gap: 1.5rem;
-					letter-spacing: 0.18em;
-				}
-
-				.language-toggle {
-					top: 1rem;
-					right: 1rem;
-				}
-			}
-		</style>
 	</body>
 </html>
