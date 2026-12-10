@@ -65,21 +65,12 @@ const year = new Date().getFullYear();
 			</section>
 
 			<section id="book" class="section section--light">
-				<div class="section-inner">
-					<div class="section-header">
-						<p class="section-kicker" data-i18n="bookKicker">Book</p>
-						<h2 data-i18n="bookTitle">You can love your job and still want the freedom to decide how long you stay.</h2>
-						<div
-							class="book-slot section-slot"
-							id="book-slot"
-							data-book-anchor
-							data-book-target="#book-slot"
-							data-book-rot="1.08,0.01,0.01"
-						>
-							<img class="slot-fallback" src="/book/cover-front.jpg" alt="" loading="lazy" />
-						</div>
-					</div>
+				<div class="section-inner book-inner">
 					<div class="section-body" data-reveal>
+						<div class="section-header">
+							<p class="section-kicker" data-i18n="bookKicker">Book</p>
+							<h2 data-i18n="bookTitle">You can love your job and still want the freedom to decide how long you stay.</h2>
+						</div>
 						<p data-i18n="bookBody">
 							At eighteen, I was an engineering student starting from zero. By thirty-three, I owned four
 							properties and had built a stock portfolio that made my day job an option, not a necessity.
@@ -96,6 +87,15 @@ const year = new Date().getFullYear();
 							</a>
 							<a class="section-link" href="#preview" data-i18n="lookInside">Look inside</a>
 						</div>
+					</div>
+					<div
+						class="book-slot book-side-slot"
+						id="book-slot"
+						data-book-anchor
+						data-book-target="#book-slot"
+						data-book-rot="0.93,0.01,0.01"
+					>
+						<img class="slot-fallback" src="/book/cover-front.jpg" alt="" loading="lazy" />
 					</div>
 				</div>
 			</section>
@@ -697,6 +697,15 @@ const year = new Date().getFullYear();
 				margin-top: 2.5rem;
 			}
 
+			.book-inner {
+				grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+				align-items: center;
+			}
+
+			.book-side-slot {
+				height: min(72vh, 640px);
+			}
+
 			.section-body {
 				display: flex;
 				flex-direction: column;
@@ -850,8 +859,13 @@ const year = new Date().getFullYear();
 					order: 2;
 				}
 
-				.section-slot {
+				.section-slot,
+				.book-side-slot {
 					height: 52vh;
+				}
+
+				.book-side-slot {
+					order: -1;
 				}
 
 				.feature-book {
