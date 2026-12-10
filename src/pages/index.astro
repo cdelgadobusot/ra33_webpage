@@ -5,6 +5,10 @@ import '../styles/home.css';
 
 const AMAZON_URL = 'https://www.amazon.com/dp/B0HTMPR923';
 const EMAIL = 'aure@ra33.us';
+const INSTAGRAM_HANDLE = 'ra33.us';
+const INSTAGRAM_URL = `https://www.instagram.com/${INSTAGRAM_HANDLE}/`;
+// Paste Instagram post links here (e.g. 'https://www.instagram.com/p/XXXXXXX/') to embed them.
+const INSTAGRAM_POSTS: string[] = [];
 const year = new Date().getFullYear();
 const arrow =
 	'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h13M9 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
@@ -42,9 +46,7 @@ const tickerItems = Array.from({ length: 2 }, () => [
 			<nav class="primary-nav" aria-label="Primary">
 				<a href="#book" data-i18n="navBook">Book</a>
 				<a href="#preview" data-i18n="navPreview">Look inside</a>
-				<a href="#connect" data-i18n="navConnect">Connect</a>
-				<a href="#call" data-i18n="navCall">Call</a>
-				<a href="#videos" data-i18n="navVideos">Videos</a>
+				<a href="#instagram">Instagram</a>
 				<a href="#contact" data-i18n="navContact">Contact</a>
 			</nav>
 			<div class="scroll-progress" aria-hidden="true"></div>
@@ -211,66 +213,42 @@ const tickerItems = Array.from({ length: 2 }, () => [
 				</div>
 			</section>
 
-			<!-- ============ STORIES (existing sections) ============ -->
-			<section class="stories" aria-label="More">
+			<!-- ============ INSTAGRAM ============ -->
+			<section id="instagram" class="insta-section" aria-labelledby="insta-title">
 				<div data-book-anchor data-book-target="exit" data-book-rot="1.8,0.12,0.05" aria-hidden="true"></div>
 				<div class="wrap">
 					<div class="section-head" data-reveal>
-						<p class="label" data-i18n="moreKicker">Beyond the book</p>
-						<p class="label">Aure D. Busot</p>
+						<p class="label">Instagram</p>
+						<p class="label">@{INSTAGRAM_HANDLE}</p>
 					</div>
-
-					<article id="connect" class="story" data-reveal>
-						<div><span class="story-index">01</span><p class="label" data-i18n="connectKicker">Connect</p></div>
-						<h3 data-i18n="connectTitle">Private notes for thoughtful collaborations.</h3>
-						<div class="story-body">
-							<p data-i18n="connectBody">
-								For brand partnerships, editorial collaborations, or long-term projects, reach out with context and
-								intent. Every inquiry is read with care.
+					<div class="insta-intro">
+						<h2 class="display" id="insta-title" data-reveal data-i18n="instaTitle">Follow the journey.</h2>
+						<div data-reveal style="--d: 0.1s">
+							<p class="insta-body" data-i18n="instaBody">
+								Behind the book: real estate, investing, and building a life where work is a choice.
 							</p>
-							<ul class="story-list">
-								<li data-i18n="connectItem1">Editorial features, interviews, and guest essays.</li>
-								<li data-i18n="connectItem2">Brand strategy sessions and narrative positioning.</li>
-								<li data-i18n="connectItem3">Quiet launches and discreet advisory support.</li>
-							</ul>
-							<a class="text-link" href="#contact" data-i18n="connectLink">Start the conversation</a>
+							<a class="btn btn--solid" href={INSTAGRAM_URL} target="_blank" rel="noopener">
+								<span data-i18n="instaFollow">Follow @ra33.us</span><Fragment set:html={arrow} />
+							</a>
 						</div>
-					</article>
-
-					<article id="call" class="story" data-reveal>
-						<div><span class="story-index">02</span><p class="label" data-i18n="callKicker">Call</p></div>
-						<h3 data-i18n="callTitle">Schedule a short, focused call.</h3>
-						<div class="story-body">
-							<p data-i18n="callBody">
-								Select a time for a 20-minute check-in. We keep the agenda tight, the outcomes clear, and the next
-								steps immediate.
-							</p>
-							<ul class="story-list">
-								<li data-i18n="callItem1">Availability across CET, EST, and PST.</li>
-								<li data-i18n="callItem2">Pre-call notes to keep the conversation sharp.</li>
-								<li data-i18n="callItem3">Follow-up summary within 24 hours.</li>
-							</ul>
-							<a class="text-link" href="#contact" data-i18n="callLink">Reserve a slot</a>
-						</div>
-					</article>
-
-					<article id="videos" class="story" data-reveal>
-						<div><span class="story-index">03</span><p class="label" data-i18n="videosKicker">Videos</p></div>
-						<h3 data-i18n="videosTitle">Short films and long-form conversations.</h3>
-						<div class="story-body">
-							<p data-i18n="videosBody">
-								A steady stream of clean, monochrome visuals — craft, collection stories, and candid conversations
-								with builders.
-							</p>
-							<ul class="story-list">
-								<li data-i18n="videosItem1">Studio walkthroughs and quiet desk rituals.</li>
-								<li data-i18n="videosItem2">Micro-documentaries on enduring design.</li>
-								<li data-i18n="videosItem3">Weekly video dispatches with written notes.</li>
-							</ul>
-							<a class="text-link" href="#top" data-i18n="videosLink">View the archive</a>
-						</div>
-					</article>
-
+					</div>
+					{
+						INSTAGRAM_POSTS.length > 0 && (
+							<div class="insta-grid" data-reveal style="--d: 0.15s">
+								{INSTAGRAM_POSTS.map((url) => (
+									<blockquote
+										class="instagram-media"
+										data-instgrm-permalink={url}
+										data-instgrm-version="14"
+									>
+										<a href={url} target="_blank" rel="noopener">
+											View on Instagram
+										</a>
+									</blockquote>
+								))}
+							</div>
+						)
+					}
 				</div>
 			</section>
 
@@ -355,6 +333,7 @@ const tickerItems = Array.from({ length: 2 }, () => [
 			</footer>
 		</main>
 
+		{INSTAGRAM_POSTS.length > 0 && <script is:inline async src="https://www.instagram.com/embed.js"></script>}
 		<script>
 			import { initBook } from '../scripts/book3d';
 
@@ -365,9 +344,6 @@ const tickerItems = Array.from({ length: 2 }, () => [
 					buyShort: 'Buy the book',
 					navBook: 'Book',
 					navPreview: 'Look inside',
-					navConnect: 'Connect',
-					navCall: 'Call',
-					navVideos: 'Videos',
 					navContact: 'Contact',
 					heroKicker: 'A new book by',
 					scrollHint: 'Scroll to open',
@@ -405,31 +381,9 @@ const tickerItems = Array.from({ length: 2 }, () => [
 					specLanguageValue: 'English',
 					sampleAmazon: 'Read a sample on Amazon',
 					buyPaperback: 'Buy the paperback',
-					moreKicker: 'Beyond the book',
-					connectKicker: 'Connect',
-					connectTitle: 'Private notes for thoughtful collaborations.',
-					connectBody:
-						'For brand partnerships, editorial collaborations, or long-term projects, reach out with context and intent. Every inquiry is read with care.',
-					connectItem1: 'Editorial features, interviews, and guest essays.',
-					connectItem2: 'Brand strategy sessions and narrative positioning.',
-					connectItem3: 'Quiet launches and discreet advisory support.',
-					connectLink: 'Start the conversation',
-					callKicker: 'Call',
-					callTitle: 'Schedule a short, focused call.',
-					callBody:
-						'Select a time for a 20-minute check-in. We keep the agenda tight, the outcomes clear, and the next steps immediate.',
-					callItem1: 'Availability across CET, EST, and PST.',
-					callItem2: 'Pre-call notes to keep the conversation sharp.',
-					callItem3: 'Follow-up summary within 24 hours.',
-					callLink: 'Reserve a slot',
-					videosKicker: 'Videos',
-					videosTitle: 'Short films and long-form conversations.',
-					videosBody:
-						'A steady stream of clean, monochrome visuals — craft, collection stories, and candid conversations with builders.',
-					videosItem1: 'Studio walkthroughs and quiet desk rituals.',
-					videosItem2: 'Micro-documentaries on enduring design.',
-					videosItem3: 'Weekly video dispatches with written notes.',
-					videosLink: 'View the archive',
+					instaTitle: 'Follow the journey.',
+					instaBody: 'Behind the book: real estate, investing, and building a life where work is a choice.',
+					instaFollow: 'Follow @ra33.us',
 					contactKicker: 'Contact',
 					contactKicker2: 'More information',
 					contactTitle: "Let's talk.",
@@ -460,9 +414,6 @@ const tickerItems = Array.from({ length: 2 }, () => [
 					buyShort: 'Comprar',
 					navBook: 'Libro',
 					navPreview: 'Vistazo',
-					navConnect: 'Conectar',
-					navCall: 'Llamar',
-					navVideos: 'Videos',
 					navContact: 'Contacto',
 					heroKicker: 'El nuevo libro de',
 					scrollHint: 'Desliza para abrir',
@@ -500,31 +451,9 @@ const tickerItems = Array.from({ length: 2 }, () => [
 					specLanguageValue: 'Inglés',
 					sampleAmazon: 'Leer una muestra en Amazon',
 					buyPaperback: 'Comprar el libro',
-					moreKicker: 'Más allá del libro',
-					connectKicker: 'Conectar',
-					connectTitle: 'Notas privadas para colaboraciones con criterio.',
-					connectBody:
-						'Para alianzas de marca, colaboraciones editoriales o proyectos de largo plazo, escribe con contexto e intención. Cada consulta se lee con cuidado.',
-					connectItem1: 'Features editoriales, entrevistas y ensayos invitados.',
-					connectItem2: 'Sesiones de estrategia de marca y narrativa.',
-					connectItem3: 'Lanzamientos discretos y asesoría confidencial.',
-					connectLink: 'Iniciar la conversación',
-					callKicker: 'Llamar',
-					callTitle: 'Agenda una llamada corta y enfocada.',
-					callBody:
-						'Elige un horario para un check-in de 20 minutos. Mantenemos la agenda precisa, los resultados claros y los siguientes pasos inmediatos.',
-					callItem1: 'Disponibilidad en CET, EST y PST.',
-					callItem2: 'Notas previas para una conversación precisa.',
-					callItem3: 'Resumen de seguimiento en 24 horas.',
-					callLink: 'Reservar un espacio',
-					videosKicker: 'Videos',
-					videosTitle: 'Cortos y conversaciones de largo formato.',
-					videosBody:
-						'Un flujo constante de visuales limpios y monocromos: oficio, historias de colección y charlas con constructores.',
-					videosItem1: 'Recorridos de estudio y rituales de escritorio.',
-					videosItem2: 'Micro-documentales sobre diseño duradero.',
-					videosItem3: 'Despachos semanales en video con notas escritas.',
-					videosLink: 'Ver el archivo',
+					instaTitle: 'Sigue el camino.',
+					instaBody: 'Detrás del libro: bienes raíces, inversiones y una vida donde el trabajo es una opción.',
+					instaFollow: 'Seguir a @ra33.us',
 					contactKicker: 'Contacto',
 					contactKicker2: 'Más información',
 					contactTitle: 'Hablemos.',

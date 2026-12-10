@@ -808,77 +808,39 @@ html.no-webgl .book-canvas {
 	gap: 0.75rem;
 }
 
-/* ---------- stories (existing sections) ---------- */
-.stories {
-	padding: clamp(5rem, 10vw, 8rem) 0 clamp(3rem, 6vw, 5rem);
+/* ---------- instagram ---------- */
+.insta-section {
+	padding: clamp(5rem, 10vw, 8rem) 0;
 	position: relative;
 }
 
-.story {
+.insta-intro {
 	display: grid;
-	grid-template-columns: 9rem minmax(0, 1.1fr) minmax(0, 1fr);
-	gap: clamp(1.5rem, 4vw, 4rem);
-	padding: clamp(2rem, 4vw, 3.4rem) 0;
-	border-top: 1px solid var(--rule);
-	scroll-margin-top: calc(var(--header-h) + 1rem);
+	grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+	gap: clamp(1.5rem, 5vw, 5rem);
+	align-items: end;
 }
 
-.story:first-of-type {
-	border-top: 0;
+.insta-body {
+	max-width: 30rem;
+	margin: 0 0 1.6rem;
 }
 
-.story-index {
-	font-family: var(--font-number);
-	font-weight: 900;
-	font-size: 2.6rem;
-	line-height: 1;
-	letter-spacing: -0.04em;
+.insta-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+	gap: 1.5rem;
+	margin-top: clamp(2.5rem, 5vw, 4rem);
+	align-items: start;
 }
 
-.story-index + .label {
-	margin-top: 0.6rem;
-}
-
-.story h3 {
-	font-family: var(--font-display);
-	font-weight: 700;
-	text-transform: uppercase;
-	font-size: clamp(1.9rem, 3vw, 2.8rem);
-	line-height: 1;
-	margin: 0;
-}
-
-.story-body p {
-	margin: 0 0 1.2rem;
-}
-
-.story-list {
-	list-style: none;
-	padding: 0;
-	margin: 0 0 1.4rem;
-}
-
-.story-list li {
-	padding: 0.6rem 0;
-	border-top: 1px solid var(--rule);
-	font-size: 0.95rem;
-}
-
-.text-link {
-	font-family: var(--font-label);
-	text-transform: uppercase;
-	letter-spacing: 0.2em;
-	font-size: 0.74rem;
-	color: var(--ink);
-	background: linear-gradient(var(--yellow), var(--yellow)) 0 100% / 0 40% no-repeat;
-	border-bottom: 1px solid currentColor;
-	padding: 0 0.1rem 0.2rem;
-	transition: background-size 0.4s ease;
-}
-
-.text-link:hover {
-	background-size: 100% 40%;
-	color: var(--ink);
+.insta-grid .instagram-media {
+	min-width: 0 !important;
+	width: 100% !important;
+	margin: 0 !important;
+	border-radius: 0 !important;
+	border: 1px solid var(--ink) !important;
+	box-shadow: none !important;
 }
 
 /* ---------- contact ---------- */
@@ -1152,9 +1114,9 @@ html.no-webgl .book-canvas {
 		height: 56vh;
 	}
 
-	.story {
+	.insta-intro {
 		grid-template-columns: 1fr;
-		gap: 1rem;
+		align-items: start;
 	}
 
 	.stats {
