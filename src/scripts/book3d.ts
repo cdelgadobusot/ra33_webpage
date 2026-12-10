@@ -84,6 +84,20 @@ function pagesTexture(vertical: boolean): THREE.CanvasTexture {
 }
 
 
+/** Pre-blurred dark rectangle, drawn once; used as a soft shadow behind the book. */
+function shadowTexture(): THREE.CanvasTexture {
+	const c = document.createElement('canvas');
+	c.width = 256;
+	c.height = 320;
+	const g = c.getContext('2d')!;
+	// Draw the rectangle off-canvas and keep only its blurred shadow (works in every browser).
+	g.shadowColor = 'rgba(0,0,0,1)';
+	g.shadowBlur = 38;
+	g.shadowOffsetX = 1000;
+	g.fillRect(64 - 1000, 64, 128, 192);
+	return new THREE.CanvasTexture(c);
+}
+
 function readAnchors(): Anchor[] {
 	return Array.from(document.querySelectorAll<HTMLElement>('[data-book-anchor]')).map((marker) => {
 		const sel = marker.dataset.bookTarget || '';
@@ -103,7 +117,7 @@ export async function initBook(canvas: HTMLCanvasElement) {
 		document.documentElement.classList.add('no-webgl');
 		return;
 	}
-	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 	renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 	const scene = new THREE.Scene();
@@ -155,6 +169,21 @@ export async function initBook(canvas: HTMLCanvasElement) {
 	const pivot = new THREE.Group();
 	pivot.add(book);
 	scene.add(pivot);
+
+	// Soft shadow behind the book: drawn first and never hidden by depth, so it is
+	// almost free to render (replaces a full-screen CSS blur filter).
+	const shadow = new THREE.Mesh(
+		new THREE.PlaneGeometry(1, 1),
+		new THREE.MeshBasicMaterial({
+			map: shadowTexture(),
+			transparent: true,
+			opacity: 0.5,
+			depthTest: false,
+			depthWrite: false,
+		}),
+	);
+	shadow.renderOrder = -1;
+	scene.add(shadow);
 
 
 	let anchors = readAnchors();
@@ -228,46 +257,61 @@ export async function initBook(canvas: HTMLCanvasElement) {
 	let last = performance.now();
 	document.documentElement.classList.add('book-ready');
 
+	let lastKey = '';
+	let wasOffscreen = false;
+
 	const frame = (now: number) => {
 		requestAnimationFrame(frame);
 		if (document.hidden) return;
 		const dt = Math.min(0.05, (now - last) / 1000);
 		last = now;
 
+		// Position and size follow the scroll exactly (no lag); rotation gets a light ease.
 		const goal = targetPose();
-		const k = reduced ? 1 : 1 - Math.exp(-dt * 9);
-		(Object.keys(current) as (keyof Pose)[]).forEach((p) => {
-			current[p] = lerp(current[p], goal[p], k);
-		});
+		const kr = reduced ? 1 : 1 - Math.exp(-dt * 18);
+		current.x = goal.x;
+		current.y = goal.y;
+		current.size = goal.size;
+		current.ry = lerp(current.ry, goal.ry, kr);
+		current.rx = lerp(current.rx, goal.rx, kr);
+		current.rz = lerp(current.rz, goal.rz, kr);
 
-		// Skip rendering while the book is far off-screen.
+		// Skip rendering while the book is off-screen.
 		const offscreen = current.y + current.size < -40 || current.y - current.size > vh + 40;
 		if (offscreen) {
-			renderer.clear();
+			if (!wasOffscreen) renderer.clear();
+			wasOffscreen = true;
 			return;
 		}
+		wasOffscreen = false;
 
 		const intro = INTRO_MS ? Math.min(1, (now - introStart) / INTRO_MS) : 1;
 		const drop = (1 - easeOutBack(intro)) * vh * 1.1;
 		const introSpin = (1 - easeInOut(intro)) * TAU * 1.5;
 
-		pointer.sx = lerp(pointer.sx, pointer.x, k * 0.6);
-		pointer.sy = lerp(pointer.sy, pointer.y, k * 0.6);
-		const t = now / 1000;
-		const float = reduced ? 0 : Math.sin(t * 1.3) * 0.18;
+		const kp = reduced ? 1 : 1 - Math.exp(-dt * 6);
+		pointer.sx = lerp(pointer.sx, pointer.x, kp);
+		pointer.sy = lerp(pointer.sy, pointer.y, kp);
 
 		const scale = (current.size * unitsPerPx) / BOOK_H;
 		const wx = (current.x - vw / 2) * unitsPerPx;
 		const wy = -(current.y - drop - vh / 2) * unitsPerPx;
+		const ry = current.ry * TAU + introSpin + pointer.sx * 0.14;
+		const rx = current.rx * TAU + pointer.sy * 0.08;
 
-		pivot.position.set(wx, wy + float * scale * 2, 0);
+		// Only draw when something visibly changed.
+		const key = [wx, wy, scale, ry, rx, current.rz].map((v) => v.toFixed(4)).join('|');
+		if (key === lastKey) return;
+		lastKey = key;
+
+		pivot.position.set(wx, wy, 0);
 		pivot.scale.setScalar(scale);
-		pivot.rotation.set(
-			current.rx * TAU + pointer.sy * 0.08 + (reduced ? 0 : Math.sin(t * 0.9) * 0.025),
-			current.ry * TAU + introSpin + pointer.sx * 0.14,
-			current.rz * TAU,
-		);
+		pivot.rotation.set(rx, ry, current.rz * TAU);
 
+		// Shadow width follows how much of the book faces the camera.
+		const faceW = Math.abs(Math.cos(ry)) * BOOK_W + Math.abs(Math.sin(ry)) * BOOK_D;
+		shadow.position.set(wx + 0.25 * scale, wy - 0.45 * scale, -1);
+		shadow.scale.set(faceW * 2 * scale, BOOK_H * 1.67 * scale, 1);
 
 		renderer.render(scene, camera);
 	};
