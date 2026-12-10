@@ -170,8 +170,9 @@ export async function initBook(canvas: HTMLCanvasElement) {
 	pivot.add(book);
 	scene.add(pivot);
 
-	// Soft shadow behind the book: drawn first and never hidden by depth, so it is
-	// almost free to render (replaces a full-screen CSS blur filter).
+	// Soft shadow behind the book. It lives in its own scene that is drawn before the
+	// book, so it can never end up on top of the cover.
+	const shadowScene = new THREE.Scene();
 	const shadow = new THREE.Mesh(
 		new THREE.PlaneGeometry(1, 1),
 		new THREE.MeshBasicMaterial({
@@ -182,8 +183,8 @@ export async function initBook(canvas: HTMLCanvasElement) {
 			depthWrite: false,
 		}),
 	);
-	shadow.renderOrder = -1;
-	scene.add(shadow);
+	shadowScene.add(shadow);
+	renderer.autoClear = false;
 
 
 	let anchors = readAnchors();
@@ -313,6 +314,9 @@ export async function initBook(canvas: HTMLCanvasElement) {
 		shadow.position.set(wx + 0.25 * scale, wy - 0.45 * scale, -1);
 		shadow.scale.set(faceW * 2 * scale, BOOK_H * 1.67 * scale, 1);
 
+		renderer.clear();
+		renderer.render(shadowScene, camera);
+		renderer.clearDepth();
 		renderer.render(scene, camera);
 	};
 	requestAnimationFrame(frame);
