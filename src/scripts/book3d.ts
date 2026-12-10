@@ -75,18 +75,6 @@ function pagesTexture(vertical: boolean): THREE.CanvasTexture {
 	return t;
 }
 
-/** Pre-blurred dark rectangle, drawn once; used as a soft shadow behind the book. */
-function shadowTexture(): THREE.CanvasTexture {
-	const c = document.createElement('canvas');
-	c.width = 256;
-	c.height = 320;
-	const g = c.getContext('2d')!;
-	g.shadowColor = 'rgba(0,0,0,1)';
-	g.shadowBlur = 38;
-	g.shadowOffsetX = 1000;
-	g.fillRect(64 - 1000, 64, 128, 192);
-	return new THREE.CanvasTexture(c);
-}
 
 type Images = { front: HTMLImageElement; back: HTMLImageElement };
 
@@ -104,10 +92,8 @@ class BookView {
 	readonly slot: HTMLElement;
 	private renderer: THREE.WebGLRenderer;
 	private scene = new THREE.Scene();
-	private shadowScene = new THREE.Scene();
 	private camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200);
 	private pivot = new THREE.Group();
-	private shadow: THREE.Mesh;
 	private w = 1;
 	private h = 1;
 	private ry = 0;
@@ -122,10 +108,14 @@ class BookView {
 		canvas.setAttribute('aria-hidden', 'true');
 		slot.appendChild(canvas);
 
-		this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+		this.renderer = new THREE.WebGLRenderer({
+			canvas,
+			antialias: window.devicePixelRatio < 2,
+			alpha: true,
+			powerPreference: 'low-power',
+		});
 		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 		this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-		this.renderer.autoClear = false;
 
 		this.camera.position.set(0, 0, CAM_Z);
 		this.scene.add(new THREE.AmbientLight(0xffffff, 1.55));
@@ -156,11 +146,6 @@ class BookView {
 		this.pivot.add(new THREE.Mesh(new THREE.BoxGeometry(BOOK_W, BOOK_H, BOOK_D), materials));
 		this.scene.add(this.pivot);
 
-		this.shadow = new THREE.Mesh(
-			new THREE.PlaneGeometry(1, 1),
-			new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, opacity: 0.5, depthWrite: false }),
-		);
-		this.shadowScene.add(this.shadow);
 
 		if (slot.hasAttribute('data-book-intro') && !reduced) this.introStart = performance.now();
 		this.ry = this.targetTurns();
@@ -197,7 +182,7 @@ class BookView {
 
 	update(now: number, dt: number, pointerX: number, pointerY: number) {
 		const goal = this.targetTurns();
-		this.ry = this.reduced ? goal : lerp(this.ry, goal, 1 - Math.exp(-dt * 14));
+		this.ry = goal;
 
 		let intro = 1;
 		if (this.introStart >= 0) {
@@ -224,13 +209,6 @@ class BookView {
 		this.pivot.scale.setScalar(scale);
 		this.pivot.rotation.set(rx, ry, 0);
 
-		const faceW = Math.abs(Math.cos(ry)) * BOOK_W + Math.abs(Math.sin(ry)) * BOOK_D;
-		this.shadow.position.set(0.25 * scale, -0.45 * scale, -1);
-		this.shadow.scale.set(faceW * 2 * scale, BOOK_H * 1.67 * scale, 1);
-
-		this.renderer.clear();
-		this.renderer.render(this.shadowScene, this.camera);
-		this.renderer.clearDepth();
 		this.renderer.render(this.scene, this.camera);
 	}
 }
@@ -240,10 +218,12 @@ export async function initBooks() {
 	if (!slots.length) return;
 
 	const probe = document.createElement('canvas');
-	if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) {
+	const probeGl = (probe.getContext('webgl2') || probe.getContext('webgl')) as WebGLRenderingContext | null;
+	if (!probeGl) {
 		document.documentElement.classList.add('no-webgl');
 		return;
 	}
+	probeGl.getExtension('WEBGL_lose_context')?.loseContext();
 
 	const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 	try {
