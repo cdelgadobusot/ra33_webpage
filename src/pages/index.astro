@@ -424,6 +424,8 @@ const year = new Date().getFullYear();
 				height: 100vh;
 				z-index: 5;
 				pointer-events: none;
+				/* Soft black shadow that follows the book's silhouette as it turns */
+				filter: drop-shadow(0 28px 34px rgba(0, 0, 0, 0.38)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.18));
 			}
 
 			:global(html.no-webgl) .book-canvas {
@@ -556,9 +558,8 @@ const year = new Date().getFullYear();
 
 			.video-frame {
 				position: relative;
-				border: 1px solid rgb(var(--black));
 				overflow: hidden;
-				background: rgb(var(--black));
+				background: rgb(var(--white));
 				width: min(980px, 100%);
 				height: min(72vh, 640px);
 				margin: 0 auto;

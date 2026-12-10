@@ -83,17 +83,6 @@ function pagesTexture(vertical: boolean): THREE.CanvasTexture {
 	return t;
 }
 
-function shadowTexture(): THREE.CanvasTexture {
-	const c = document.createElement('canvas');
-	c.width = c.height = 256;
-	const g = c.getContext('2d')!;
-	const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-	grad.addColorStop(0, 'rgba(0,0,0,0.35)');
-	grad.addColorStop(1, 'rgba(0,0,0,0)');
-	g.fillStyle = grad;
-	g.fillRect(0, 0, 256, 256);
-	return new THREE.CanvasTexture(c);
-}
 
 function readAnchors(): Anchor[] {
 	return Array.from(document.querySelectorAll<HTMLElement>('[data-book-anchor]')).map((marker) => {
@@ -167,11 +156,6 @@ export async function initBook(canvas: HTMLCanvasElement) {
 	pivot.add(book);
 	scene.add(pivot);
 
-	const shadow = new THREE.Mesh(
-		new THREE.PlaneGeometry(1, 1),
-		new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false }),
-	);
-	scene.add(shadow);
 
 	let anchors = readAnchors();
 	let vw = window.innerWidth;
@@ -284,9 +268,6 @@ export async function initBook(canvas: HTMLCanvasElement) {
 			current.rz * TAU,
 		);
 
-		shadow.position.set(wx, wy - (BOOK_H / 2) * scale - 1.1 * scale, -4);
-		shadow.scale.set(BOOK_W * 1.5 * scale, BOOK_D * 2.2 * scale, 1);
-		(shadow.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - drop / (vh * 0.4)) * 0.9;
 
 		renderer.render(scene, camera);
 	};
