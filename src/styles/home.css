@@ -533,7 +533,7 @@ html.no-webgl .book-canvas {
 /* ---------- ticker (tertiary yellow band) ---------- */
 .ticker {
 	position: relative;
-	z-index: 31;
+	z-index: 20;
 	background: var(--yellow);
 	color: var(--ink);
 	overflow: hidden;
