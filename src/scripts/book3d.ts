@@ -1,37 +1,30 @@
 import * as THREE from 'three';
 
 /**
- * Scroll-driven 3D book.
+ * 3D book that lives *inside* page elements.
  *
- * The page declares "anchors": elements with `data-book-anchor` that sit in normal flow.
- * Each anchor points (via `data-book-target`) at a box whose live on-screen rect says
- * where the book should be, and carries the rotation the book should have there
- * (`data-book-rot="y,x,z"` in turns, 1 = 360°). While scrolling between two anchors the
- * book interpolates position, size and rotation. `data-book-target="exit"` sends the book
- * flying off the top of the screen.
+ * Every element with `data-book` gets its own small WebGL canvas. Because the canvas is
+ * part of the normal page flow, the browser scrolls it together with the content (no
+ * JavaScript position syncing, so no lag on trackpads or iOS momentum scrolling).
+ * Scroll only drives the rotation:
+ *
+ *   data-book="pinned"  progress through `data-book-track` while it is pinned (sticky)
+ *   data-book="pass"    progress while the slot travels through the viewport
+ *   data-book-turns="from,to"   Y rotation in turns (1 = 360°) at progress 0 and 1
+ *   data-book-fit="0.8"         book height as a fraction of the slot height
+ *   data-book-intro             spins in when first shown
  */
 
 const BOOK_W = 6;
 const BOOK_H = 9;
 const BOOK_D = 0.62;
 const TAU = Math.PI * 2;
+const CAM_Z = 40;
+const FOV = 30;
 
-type Anchor = {
-	marker: HTMLElement;
-	target: HTMLElement | 'exit';
-	rot: [number, number, number];
-	fit: number;
-};
-
-type Pose = { x: number; y: number; size: number; ry: number; rx: number; rz: number };
-
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const easeOutBack = (t: number) => {
-	const c1 = 1.4;
-	const c3 = c1 + 1;
-	return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-};
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
 function spineTexture(): THREE.CanvasTexture {
 	const c = document.createElement('canvas');
@@ -54,7 +47,6 @@ function spineTexture(): THREE.CanvasTexture {
 	g.fillStyle = '#ffffff';
 	g.font = '900 80px "Montserrat", sans-serif';
 	g.fillText('33', w1, 2);
-	g.fillStyle = '#ffffff';
 	g.font = '700 44px "Montserrat", sans-serif';
 	g.textAlign = 'right';
 	g.fillText('AURE D. BUSOT', c.height - 150, 2);
@@ -83,14 +75,12 @@ function pagesTexture(vertical: boolean): THREE.CanvasTexture {
 	return t;
 }
 
-
 /** Pre-blurred dark rectangle, drawn once; used as a soft shadow behind the book. */
 function shadowTexture(): THREE.CanvasTexture {
 	const c = document.createElement('canvas');
 	c.width = 256;
 	c.height = 320;
 	const g = c.getContext('2d')!;
-	// Draw the rectangle off-canvas and keep only its blurred shadow (works in every browser).
 	g.shadowColor = 'rgba(0,0,0,1)';
 	g.shadowBlur = 38;
 	g.shadowOffsetX = 1000;
@@ -98,41 +88,164 @@ function shadowTexture(): THREE.CanvasTexture {
 	return new THREE.CanvasTexture(c);
 }
 
-function readAnchors(): Anchor[] {
-	return Array.from(document.querySelectorAll<HTMLElement>('[data-book-anchor]')).map((marker) => {
-		const sel = marker.dataset.bookTarget || '';
-		const target = sel === 'exit' ? 'exit' : document.querySelector<HTMLElement>(sel) || marker;
-		const rot = (marker.dataset.bookRot || '0,0,0').split(',').map(Number) as [number, number, number];
-		return { marker, target, rot, fit: Number(marker.dataset.bookFit || 0.92) };
+type Images = { front: HTMLImageElement; back: HTMLImageElement };
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+	return new Promise((resolve, reject) => {
+		const img = new Image();
+		img.decoding = 'async';
+		img.onload = () => resolve(img);
+		img.onerror = reject;
+		img.src = src;
 	});
 }
 
-export async function initBook(canvas: HTMLCanvasElement) {
-	const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+class BookView {
+	readonly slot: HTMLElement;
+	private renderer: THREE.WebGLRenderer;
+	private scene = new THREE.Scene();
+	private shadowScene = new THREE.Scene();
+	private camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200);
+	private pivot = new THREE.Group();
+	private shadow: THREE.Mesh;
+	private w = 1;
+	private h = 1;
+	private ry = 0;
+	private lastKey = '';
+	private introStart = -1;
+	visible = false;
 
-	let renderer: THREE.WebGLRenderer;
-	try {
-		renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-	} catch {
+	constructor(slot: HTMLElement, images: Images, private reduced: boolean) {
+		this.slot = slot;
+		const canvas = document.createElement('canvas');
+		canvas.className = 'book-gl';
+		canvas.setAttribute('aria-hidden', 'true');
+		slot.appendChild(canvas);
+
+		this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+		this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+		this.renderer.autoClear = false;
+
+		this.camera.position.set(0, 0, CAM_Z);
+		this.scene.add(new THREE.AmbientLight(0xffffff, 1.55));
+		const key = new THREE.DirectionalLight(0xffffff, 1.6);
+		key.position.set(6, 8, 14);
+		this.scene.add(key);
+		const rim = new THREE.DirectionalLight(0xffe066, 1.1);
+		rim.position.set(-10, 4, -8);
+		this.scene.add(rim);
+
+		const aniso = this.renderer.capabilities.getMaxAnisotropy();
+		const cover = (img: HTMLImageElement) => {
+			const t = new THREE.Texture(img);
+			t.colorSpace = THREE.SRGBColorSpace;
+			t.anisotropy = aniso;
+			t.needsUpdate = true;
+			return new THREE.MeshStandardMaterial({ map: t, roughness: 0.42 });
+		};
+		// BoxGeometry face order: +x, -x, +y, -y, +z, -z
+		const materials = [
+			new THREE.MeshStandardMaterial({ map: pagesTexture(true), roughness: 0.9 }),
+			new THREE.MeshStandardMaterial({ map: spineTexture(), roughness: 0.42 }),
+			new THREE.MeshStandardMaterial({ map: pagesTexture(false), roughness: 0.9 }),
+			new THREE.MeshStandardMaterial({ map: pagesTexture(false), roughness: 0.9 }),
+			cover(images.front),
+			cover(images.back),
+		];
+		this.pivot.add(new THREE.Mesh(new THREE.BoxGeometry(BOOK_W, BOOK_H, BOOK_D), materials));
+		this.scene.add(this.pivot);
+
+		this.shadow = new THREE.Mesh(
+			new THREE.PlaneGeometry(1, 1),
+			new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, opacity: 0.5, depthWrite: false }),
+		);
+		this.shadowScene.add(this.shadow);
+
+		if (slot.hasAttribute('data-book-intro') && !reduced) this.introStart = performance.now();
+		this.ry = this.targetTurns();
+
+		new ResizeObserver(() => this.resize()).observe(slot);
+		this.resize();
+	}
+
+	private resize() {
+		const r = this.slot.getBoundingClientRect();
+		this.w = Math.max(1, r.width);
+		this.h = Math.max(1, r.height);
+		this.renderer.setSize(this.w, this.h, false);
+		this.camera.aspect = this.w / this.h;
+		this.camera.updateProjectionMatrix();
+		this.lastKey = '';
+	}
+
+	/** Scroll progress (0..1) for this slot, mapped to a Y rotation in turns. */
+	private targetTurns(): number {
+		const vh = window.innerHeight;
+		const [from, to] = (this.slot.dataset.bookTurns || '0,0').split(',').map(Number);
+		let p = 0.5;
+		if (this.slot.dataset.book === 'pinned') {
+			const track = this.slot.closest<HTMLElement>(this.slot.dataset.bookTrack || 'section') || this.slot;
+			const tr = track.getBoundingClientRect();
+			p = clamp01(-tr.top / Math.max(1, tr.height - vh));
+		} else {
+			const r = this.slot.getBoundingClientRect();
+			p = clamp01((vh - r.top) / (vh + r.height));
+		}
+		return lerp(from, to, p);
+	}
+
+	update(now: number, dt: number, pointerX: number, pointerY: number) {
+		const goal = this.targetTurns();
+		this.ry = this.reduced ? goal : lerp(this.ry, goal, 1 - Math.exp(-dt * 14));
+
+		let intro = 1;
+		if (this.introStart >= 0) {
+			intro = clamp01((now - this.introStart) / 1600);
+			if (intro >= 1) this.introStart = -1;
+		}
+		const introSpin = (1 - easeOut(intro)) * TAU * 1.25;
+		const introScale = 0.6 + 0.4 * easeOut(intro);
+
+		const visibleH = 2 * CAM_Z * Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+		const fit = Number(this.slot.dataset.bookFit || 0.8);
+		// Fit by height, but never wider than the slot.
+		const byH = (visibleH * fit) / BOOK_H;
+		const byW = (visibleH * this.camera.aspect * 0.8) / BOOK_W;
+		const scale = Math.min(byH, byW) * introScale;
+
+		const ry = this.ry * TAU + introSpin + pointerX * 0.12;
+		const rx = 0.02 * TAU + pointerY * 0.06;
+
+		const key = [ry, rx, scale, this.w, this.h].map((v) => v.toFixed(4)).join('|');
+		if (key === this.lastKey) return;
+		this.lastKey = key;
+
+		this.pivot.scale.setScalar(scale);
+		this.pivot.rotation.set(rx, ry, 0);
+
+		const faceW = Math.abs(Math.cos(ry)) * BOOK_W + Math.abs(Math.sin(ry)) * BOOK_D;
+		this.shadow.position.set(0.25 * scale, -0.45 * scale, -1);
+		this.shadow.scale.set(faceW * 2 * scale, BOOK_H * 1.67 * scale, 1);
+
+		this.renderer.clear();
+		this.renderer.render(this.shadowScene, this.camera);
+		this.renderer.clearDepth();
+		this.renderer.render(this.scene, this.camera);
+	}
+}
+
+export async function initBooks() {
+	const slots = Array.from(document.querySelectorAll<HTMLElement>('[data-book]'));
+	if (!slots.length) return;
+
+	const probe = document.createElement('canvas');
+	if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) {
 		document.documentElement.classList.add('no-webgl');
 		return;
 	}
-	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-	renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-	const scene = new THREE.Scene();
-	const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
-	const CAM_Z = 40;
-	camera.position.set(0, 0, CAM_Z);
-
-	scene.add(new THREE.AmbientLight(0xffffff, 1.55));
-	const key = new THREE.DirectionalLight(0xffffff, 1.6);
-	key.position.set(6, 8, 14);
-	scene.add(key);
-	const rim = new THREE.DirectionalLight(0xffe066, 1.1);
-	rim.position.set(-10, 4, -8);
-	scene.add(rim);
-
+	const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 	try {
 		await Promise.all([
 			document.fonts.load('italic 900 70px "Montserrat"'),
@@ -142,182 +255,60 @@ export async function initBook(canvas: HTMLCanvasElement) {
 	} catch {
 		/* fonts are optional for the spine */
 	}
-
-	const loader = new THREE.TextureLoader();
 	const [front, back] = await Promise.all([
-		loader.loadAsync('/book/cover-front.jpg'),
-		loader.loadAsync('/book/cover-back.jpg'),
+		loadImage('/book/cover-front.jpg'),
+		loadImage('/book/cover-back.jpg'),
 	]);
-	const aniso = renderer.capabilities.getMaxAnisotropy();
-	for (const t of [front, back]) {
-		t.colorSpace = THREE.SRGBColorSpace;
-		t.anisotropy = aniso;
-	}
+	const images = { front, back };
 
-	const coverMat = (map: THREE.Texture) =>
-		new THREE.MeshStandardMaterial({ map, roughness: 0.42, metalness: 0.0 });
-	// BoxGeometry face order: +x, -x, +y, -y, +z, -z
-	const materials = [
-		new THREE.MeshStandardMaterial({ map: pagesTexture(true), roughness: 0.9 }),
-		coverMat(spineTexture()),
-		new THREE.MeshStandardMaterial({ map: pagesTexture(false), roughness: 0.9 }),
-		new THREE.MeshStandardMaterial({ map: pagesTexture(false), roughness: 0.9 }),
-		coverMat(front),
-		coverMat(back),
-	];
-	const book = new THREE.Mesh(new THREE.BoxGeometry(BOOK_W, BOOK_H, BOOK_D), materials);
-	const pivot = new THREE.Group();
-	pivot.add(book);
-	scene.add(pivot);
-
-	// Soft shadow behind the book. It lives in its own scene that is drawn before the
-	// book, so it can never end up on top of the cover.
-	const shadowScene = new THREE.Scene();
-	const shadow = new THREE.Mesh(
-		new THREE.PlaneGeometry(1, 1),
-		new THREE.MeshBasicMaterial({
-			map: shadowTexture(),
-			transparent: true,
-			opacity: 0.5,
-			depthTest: false,
-			depthWrite: false,
-		}),
-	);
-	shadowScene.add(shadow);
-	renderer.autoClear = false;
-
-
-	let anchors = readAnchors();
-	let vw = window.innerWidth;
-	let vh = window.innerHeight;
-	let unitsPerPx = 1;
-
-	const resize = () => {
-		vw = window.innerWidth;
-		vh = window.innerHeight;
-		renderer.setSize(vw, vh, false);
-		camera.aspect = vw / vh;
-		camera.updateProjectionMatrix();
-		unitsPerPx = (2 * CAM_Z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / vh;
-		anchors = readAnchors();
-	};
-	resize();
-	window.addEventListener('resize', resize);
-
-	const poseFor = (a: Anchor, prev: Pose | null): Pose => {
-		const [ry, rx, rz] = a.rot;
-		if (a.target === 'exit') {
-			const base = prev ?? { x: vw / 2, y: vh / 2, size: vh * 0.5, ry: 0, rx: 0, rz: 0 };
-			return { x: base.x, y: base.y - vh * 1.25, size: base.size * 0.8, ry, rx, rz };
-		}
-		const r = a.target.getBoundingClientRect();
-		const size = Math.min(r.height, r.width * (BOOK_H / BOOK_W)) * a.fit;
-		return { x: r.left + r.width / 2, y: r.top + r.height / 2, size, ry, rx, rz };
-	};
-
-	const targetPose = (): Pose => {
-		const center = window.scrollY + vh / 2;
-		const poses: { at: number; pose: Pose }[] = [];
-		let prev: Pose | null = null;
-		for (const a of anchors) {
-			const mr = a.marker.getBoundingClientRect();
-			const at = window.scrollY + mr.top + mr.height / 2;
-			const pose = poseFor(a, prev);
-			poses.push({ at, pose });
-			prev = pose;
-		}
-		if (!poses.length) return { x: vw / 2, y: vh / 2, size: vh * 0.6, ry: 0, rx: 0, rz: 0 };
-		if (center <= poses[0].at) return poses[0].pose;
-		for (let i = 0; i < poses.length - 1; i++) {
-			const A = poses[i];
-			const B = poses[i + 1];
-			if (center <= B.at) {
-				const t = easeInOut((center - A.at) / Math.max(1, B.at - A.at));
-				return {
-					x: lerp(A.pose.x, B.pose.x, t),
-					y: lerp(A.pose.y, B.pose.y, t),
-					size: lerp(A.pose.size, B.pose.size, t),
-					ry: lerp(A.pose.ry, B.pose.ry, t),
-					rx: lerp(A.pose.rx, B.pose.rx, t),
-					rz: lerp(A.pose.rz, B.pose.rz, t),
-				};
+	// Create each view the first time its slot gets near the screen.
+	const views = new Map<HTMLElement, BookView>();
+	const io = new IntersectionObserver(
+		(entries) => {
+			for (const e of entries) {
+				const slot = e.target as HTMLElement;
+				let view = views.get(slot);
+				if (e.isIntersecting && !view) {
+					try {
+						view = new BookView(slot, images, reduced);
+						views.set(slot, view);
+					} catch {
+						document.documentElement.classList.add('no-webgl');
+						continue;
+					}
+				}
+				if (view) view.visible = e.isIntersecting;
 			}
-		}
-		return poses[poses.length - 1].pose;
-	};
-
-	const current = targetPose();
-	const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
-	window.addEventListener('pointermove', (e) => {
-		pointer.x = (e.clientX / vw) * 2 - 1;
-		pointer.y = (e.clientY / vh) * 2 - 1;
-	});
-
-	const introStart = performance.now();
-	const INTRO_MS = reduced ? 0 : 1900;
-	let last = performance.now();
+		},
+		{ rootMargin: '25% 0px' },
+	);
+	slots.forEach((s) => io.observe(s));
 	document.documentElement.classList.add('book-ready');
 
-	let lastKey = '';
-	let wasOffscreen = false;
+	const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
+	if (!reduced && window.matchMedia('(hover: hover)').matches) {
+		window.addEventListener(
+			'pointermove',
+			(e) => {
+				pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+				pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
+			},
+			{ passive: true },
+		);
+	}
 
+	let last = performance.now();
 	const frame = (now: number) => {
 		requestAnimationFrame(frame);
-		if (document.hidden) return;
 		const dt = Math.min(0.05, (now - last) / 1000);
 		last = now;
-
-		// Position and size follow the scroll exactly (no lag); rotation gets a light ease.
-		const goal = targetPose();
-		const kr = reduced ? 1 : 1 - Math.exp(-dt * 18);
-		current.x = goal.x;
-		current.y = goal.y;
-		current.size = goal.size;
-		current.ry = lerp(current.ry, goal.ry, kr);
-		current.rx = lerp(current.rx, goal.rx, kr);
-		current.rz = lerp(current.rz, goal.rz, kr);
-
-		// Skip rendering while the book is off-screen.
-		const offscreen = current.y + current.size < -40 || current.y - current.size > vh + 40;
-		if (offscreen) {
-			if (!wasOffscreen) renderer.clear();
-			wasOffscreen = true;
-			return;
-		}
-		wasOffscreen = false;
-
-		const intro = INTRO_MS ? Math.min(1, (now - introStart) / INTRO_MS) : 1;
-		const drop = (1 - easeOutBack(intro)) * vh * 1.1;
-		const introSpin = (1 - easeInOut(intro)) * TAU * 1.5;
-
-		const kp = reduced ? 1 : 1 - Math.exp(-dt * 6);
-		pointer.sx = lerp(pointer.sx, pointer.x, kp);
-		pointer.sy = lerp(pointer.sy, pointer.y, kp);
-
-		const scale = (current.size * unitsPerPx) / BOOK_H;
-		const wx = (current.x - vw / 2) * unitsPerPx;
-		const wy = -(current.y - drop - vh / 2) * unitsPerPx;
-		const ry = current.ry * TAU + introSpin + pointer.sx * 0.14;
-		const rx = current.rx * TAU + pointer.sy * 0.08;
-
-		// Only draw when something visibly changed.
-		const key = [wx, wy, scale, ry, rx, current.rz].map((v) => v.toFixed(4)).join('|');
-		if (key === lastKey) return;
-		lastKey = key;
-
-		pivot.position.set(wx, wy, 0);
-		pivot.scale.setScalar(scale);
-		pivot.rotation.set(rx, ry, current.rz * TAU);
-
-		// Shadow width follows how much of the book faces the camera.
-		const faceW = Math.abs(Math.cos(ry)) * BOOK_W + Math.abs(Math.sin(ry)) * BOOK_D;
-		shadow.position.set(wx + 0.25 * scale, wy - 0.45 * scale, -1);
-		shadow.scale.set(faceW * 2 * scale, BOOK_H * 1.67 * scale, 1);
-
-		renderer.clear();
-		renderer.render(shadowScene, camera);
-		renderer.clearDepth();
-		renderer.render(scene, camera);
+		if (document.hidden) return;
+		const k = 1 - Math.exp(-dt * 6);
+		pointer.sx = lerp(pointer.sx, pointer.x, k);
+		pointer.sy = lerp(pointer.sy, pointer.y, k);
+		views.forEach((v) => {
+			if (v.visible) v.update(now, dt, pointer.sx, pointer.sy);
+		});
 	};
 	requestAnimationFrame(frame);
 }

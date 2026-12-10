@@ -21,8 +21,6 @@ const year = new Date().getFullYear();
 		</script>
 	</head>
 	<body>
-		<canvas class="book-canvas" id="book-canvas" aria-hidden="true"></canvas>
-
 		<div class="language-toggle" role="group" aria-label="Language">
 			<button class="language-button language-button--active" type="button" data-lang="en">English</button>
 			<button class="language-button" type="button" data-lang="es">Español</button>
@@ -41,14 +39,17 @@ const year = new Date().getFullYear();
 
 			<!-- Featured frame: the 3D book spins here as you scroll -->
 			<section class="feature-book" aria-label="Retired at 33 — the book">
-				<div class="feature-markers" aria-hidden="true">
-					<div style="top: 0" data-book-anchor data-book-target="#feature-slot" data-book-fit="0.8" data-book-rot="0,0.01,0"></div>
-					<div style="top: 45%" data-book-anchor data-book-target="#feature-slot" data-book-fit="0.8" data-book-rot="0.5,0,0"></div>
-					<div style="top: 85%" data-book-anchor data-book-target="#feature-slot" data-book-fit="0.8" data-book-rot="1,0.01,0"></div>
-				</div>
 				<div class="feature-sticky">
 					<div class="video-frame">
-						<div class="book-slot" id="feature-slot">
+						<div
+						class="book-slot"
+						id="feature-slot"
+						data-book="pinned"
+						data-book-track=".feature-book"
+						data-book-turns="0,1"
+						data-book-fit="0.8"
+						data-book-intro
+					>
 							<img class="slot-fallback" src="/book/cover-front.jpg" alt="Retired at 33 book cover" />
 						</div>
 					</div>
@@ -91,9 +92,9 @@ const year = new Date().getFullYear();
 					<div
 						class="book-slot book-side-slot"
 						id="book-slot"
-						data-book-anchor
-						data-book-target="#book-slot"
-						data-book-rot="0.93,0.01,0.01"
+						data-book="pass"
+						data-book-turns="-0.14,-0.02"
+						data-book-fit="0.88"
 					>
 						<img class="slot-fallback" src="/book/cover-front.jpg" alt="" loading="lazy" />
 					</div>
@@ -108,9 +109,9 @@ const year = new Date().getFullYear();
 						<div
 							class="book-slot section-slot"
 							id="preview-slot"
-							data-book-anchor
-							data-book-target="#preview-slot"
-							data-book-rot="1.47,0.01,-0.01"
+							data-book="pass"
+							data-book-turns="0.3,0.62"
+							data-book-fit="0.88"
 						>
 							<img class="slot-fallback" src="/book/cover-back.jpg" alt="Back cover of Retired at 33" loading="lazy" />
 						</div>
@@ -136,7 +137,6 @@ const year = new Date().getFullYear();
 			</section>
 
 			<section id="instagram" class="section section--light">
-				<div data-book-anchor data-book-target="exit" data-book-rot="1.8,0.12,0.05" aria-hidden="true"></div>
 				<div class="section-inner">
 					<div class="section-header">
 						<p class="section-kicker">Instagram</p>
@@ -234,7 +234,7 @@ const year = new Date().getFullYear();
 
 		{INSTAGRAM_POSTS.length > 0 && <script is:inline async src="https://www.instagram.com/embed.js"></script>}
 		<script>
-			import { initBook } from '../scripts/book3d';
+			import { initBooks } from '../scripts/book3d';
 
 			const EMAIL = 'aure@ra33.us';
 
@@ -363,8 +363,7 @@ const year = new Date().getFullYear();
 			setLanguage(currentLanguage);
 
 			/* ---------- 3D book ---------- */
-			const canvas = document.getElementById('book-canvas') as HTMLCanvasElement;
-			initBook(canvas).catch(() => document.documentElement.classList.add('no-webgl'));
+			initBooks().catch(() => document.documentElement.classList.add('no-webgl'));
 
 			/* ---------- subtle reveal ---------- */
 			const io = new IntersectionObserver(
@@ -423,21 +422,9 @@ const year = new Date().getFullYear();
 				gap: 2.5rem;
 			}
 
-			/* 3D book layer */
-			.book-canvas {
-				position: fixed;
-				inset: 0;
-				width: 100vw;
-				height: 100vh;
-				z-index: 5;
-				pointer-events: none;
-			}
-
-			:global(html.no-webgl) .book-canvas {
-				display: none;
-			}
-
+			/* 3D book: a small WebGL canvas inside each slot, scrolled natively with the page */
 			.book-slot {
+				position: relative;
 				display: flex;
 				align-items: center;
 				justify-content: center;
@@ -454,6 +441,19 @@ const year = new Date().getFullYear();
 			:global(html:not(.js)) .slot-fallback,
 			:global(html.no-webgl) .slot-fallback {
 				display: block;
+			}
+
+			.book-slot :global(.book-gl) {
+				position: absolute;
+				inset: 0;
+				width: 100%;
+				height: 100%;
+				display: block;
+				pointer-events: none;
+			}
+
+			:global(html.no-webgl) .book-slot :global(.book-gl) {
+				display: none;
 			}
 
 			.language-toggle {
@@ -546,13 +546,6 @@ const year = new Date().getFullYear();
 				height: 230vh;
 			}
 
-			.feature-markers > div {
-				position: absolute;
-				left: 0;
-				width: 1px;
-				height: 1px;
-			}
-
 			.feature-sticky {
 				position: sticky;
 				top: 4vh;
@@ -572,7 +565,6 @@ const year = new Date().getFullYear();
 
 			.video-frame .book-slot {
 				height: 100%;
-				padding: 6% 0;
 			}
 
 			.feature-buy {
