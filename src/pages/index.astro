@@ -45,7 +45,6 @@ const tickerItems = Array.from({ length: 2 }, () => [
 				<a href="#connect" data-i18n="navConnect">Connect</a>
 				<a href="#call" data-i18n="navCall">Call</a>
 				<a href="#videos" data-i18n="navVideos">Videos</a>
-				<a href="#charity" data-i18n="navCharity">Charity</a>
 				<a href="#contact" data-i18n="navContact">Contact</a>
 			</nav>
 			<div class="scroll-progress" aria-hidden="true"></div>
@@ -272,26 +271,10 @@ const tickerItems = Array.from({ length: 2 }, () => [
 						</div>
 					</article>
 
-					<article id="charity" class="story" data-reveal>
-						<div><span class="story-index">04</span><p class="label" data-i18n="charityKicker">Charity</p></div>
-						<h3 data-i18n="charityTitle">Giving quietly, consistently, and with purpose.</h3>
-						<div class="story-body">
-							<p data-i18n="charityBody">
-								Each quarter, a portion of project revenue supports education and craft preservation initiatives.
-								Transparency is shared in the annual report.
-							</p>
-							<ul class="story-list">
-								<li data-i18n="charityItem1">Scholarships for emerging designers.</li>
-								<li data-i18n="charityItem2">Tool grants for independent makers.</li>
-								<li data-i18n="charityItem3">Community-led mentorship programs.</li>
-							</ul>
-							<a class="text-link" href="#contact" data-i18n="charityLink">Partner with the fund</a>
-						</div>
-					</article>
 				</div>
 			</section>
 
-			<!-- ============ CONTACT → WhatsApp ============ -->
+			<!-- ============ CONTACT → email (Netlify Forms) ============ -->
 			<section id="contact" class="contact-section on-dark">
 				<div class="wrap">
 					<div class="section-head" data-reveal>
@@ -309,7 +292,23 @@ const tickerItems = Array.from({ length: 2 }, () => [
 							<a class="contact-mail" href={`mailto:${EMAIL}`}>{EMAIL}</a>
 						</div>
 
-						<form class="contact-form" id="contact-form" novalidate data-reveal style="--d: 0.1s">
+						<form
+								class="contact-form"
+								id="contact-form"
+								name="contact"
+								method="POST"
+								action="/"
+								data-netlify="true"
+								netlify-honeypot="company"
+								novalidate
+								data-reveal
+								style="--d: 0.1s"
+							>
+								<input type="hidden" name="form-name" value="contact" />
+								<input type="hidden" name="subject" value="New message from ra33.us" />
+								<p class="sr-only" aria-hidden="true">
+									<label>Company <input name="company" tabindex="-1" autocomplete="off" /></label>
+								</p>
 							<label class="field">
 								<span data-i18n="contactNameLabel">Name</span>
 								<input type="text" name="name" required autocomplete="name" data-i18n-placeholder="contactNamePlaceholder" placeholder="Your name" />
@@ -334,9 +333,9 @@ const tickerItems = Array.from({ length: 2 }, () => [
 							<p class="form-status" role="status" aria-live="polite"></p>
 							<div class="form-foot">
 								<button class="btn btn--solid" type="submit">
-									<span data-i18n="contactSubmit">Send via WhatsApp</span><Fragment set:html={arrow} />
+									<span data-i18n="contactSubmit">Send message</span><Fragment set:html={arrow} />
 								</button>
-								<p class="form-note" data-i18n="contactNote">Opens WhatsApp with your message ready to send.</p>
+								<p class="form-note" data-i18n="contactNote">Your message goes straight to aure@ra33.us.</p>
 							</div>
 						</form>
 					</div>
@@ -359,7 +358,7 @@ const tickerItems = Array.from({ length: 2 }, () => [
 		<script>
 			import { initBook } from '../scripts/book3d';
 
-			const WHATSAPP = '18132352487';
+			const EMAIL = 'aure@ra33.us';
 
 			const translations: Record<string, Record<string, string>> = {
 				en: {
@@ -369,7 +368,6 @@ const tickerItems = Array.from({ length: 2 }, () => [
 					navConnect: 'Connect',
 					navCall: 'Call',
 					navVideos: 'Videos',
-					navCharity: 'Charity',
 					navContact: 'Contact',
 					heroKicker: 'A new book by',
 					scrollHint: 'Scroll to open',
@@ -432,14 +430,6 @@ const tickerItems = Array.from({ length: 2 }, () => [
 					videosItem2: 'Micro-documentaries on enduring design.',
 					videosItem3: 'Weekly video dispatches with written notes.',
 					videosLink: 'View the archive',
-					charityKicker: 'Charity',
-					charityTitle: 'Giving quietly, consistently, and with purpose.',
-					charityBody:
-						'Each quarter, a portion of project revenue supports education and craft preservation initiatives. Transparency is shared in the annual report.',
-					charityItem1: 'Scholarships for emerging designers.',
-					charityItem2: 'Tool grants for independent makers.',
-					charityItem3: 'Community-led mentorship programs.',
-					charityLink: 'Partner with the fund',
 					contactKicker: 'Contact',
 					contactKicker2: 'More information',
 					contactTitle: "Let's talk.",
@@ -457,12 +447,12 @@ const tickerItems = Array.from({ length: 2 }, () => [
 					topicOther: 'Something else',
 					contactMessageLabel: 'Message',
 					contactMessagePlaceholder: 'Write your message',
-					contactSubmit: 'Send via WhatsApp',
-					contactNote: 'Opens WhatsApp with your message ready to send.',
+					contactSubmit: 'Send message',
+					contactNote: 'Your message goes straight to aure@ra33.us.',
 					formMissing: 'Please fill in your name, a valid email, and a message.',
-					formOpened: 'WhatsApp opened in a new tab — just press send.',
-					waGreeting: 'Hi Aure, I’m {name} ({email}).',
-					waTopic: 'Interested in: {topic}',
+					formSending: 'Sending…',
+					formSent: 'Thank you — your message was sent. Aure will reply by email.',
+					formFallback: 'We couldn’t send it from the site, so your email app is opening with the message ready.',
 					rights: 'All rights reserved.',
 					footerAmazon: 'Available on Amazon',
 				},
@@ -473,7 +463,6 @@ const tickerItems = Array.from({ length: 2 }, () => [
 					navConnect: 'Conectar',
 					navCall: 'Llamar',
 					navVideos: 'Videos',
-					navCharity: 'Caridad',
 					navContact: 'Contacto',
 					heroKicker: 'El nuevo libro de',
 					scrollHint: 'Desliza para abrir',
@@ -536,14 +525,6 @@ const tickerItems = Array.from({ length: 2 }, () => [
 					videosItem2: 'Micro-documentales sobre diseño duradero.',
 					videosItem3: 'Despachos semanales en video con notas escritas.',
 					videosLink: 'Ver el archivo',
-					charityKicker: 'Caridad',
-					charityTitle: 'Dar en silencio, de forma constante y con propósito.',
-					charityBody:
-						'Cada trimestre, una parte de los ingresos apoya iniciativas de educación y preservación del oficio. La transparencia se comparte en el informe anual.',
-					charityItem1: 'Becas para diseñadores emergentes.',
-					charityItem2: 'Apoyo en herramientas para makers independientes.',
-					charityItem3: 'Programas de mentoría liderados por la comunidad.',
-					charityLink: 'Colaborar con el fondo',
 					contactKicker: 'Contacto',
 					contactKicker2: 'Más información',
 					contactTitle: 'Hablemos.',
@@ -561,12 +542,12 @@ const tickerItems = Array.from({ length: 2 }, () => [
 					topicOther: 'Otra cosa',
 					contactMessageLabel: 'Mensaje',
 					contactMessagePlaceholder: 'Escribe tu mensaje',
-					contactSubmit: 'Enviar por WhatsApp',
-					contactNote: 'Abre WhatsApp con tu mensaje listo para enviar.',
+					contactSubmit: 'Enviar mensaje',
+					contactNote: 'Tu mensaje llega directo a aure@ra33.us.',
 					formMissing: 'Completa tu nombre, un correo válido y un mensaje.',
-					formOpened: 'WhatsApp se abrió en otra pestaña: solo presiona enviar.',
-					waGreeting: 'Hola Aure, soy {name} ({email}).',
-					waTopic: 'Me interesa: {topic}',
+					formSending: 'Enviando…',
+					formSent: 'Gracias, tu mensaje fue enviado. Aure te responderá por correo.',
+					formFallback: 'No pudimos enviarlo desde la página, así que se abre tu correo con el mensaje listo.',
 					rights: 'Todos los derechos reservados.',
 					footerAmazon: 'Disponible en Amazon',
 				},
@@ -673,10 +654,11 @@ const tickerItems = Array.from({ length: 2 }, () => [
 			);
 			document.querySelectorAll('[data-reveal]').forEach((el) => io.observe(el));
 
-			/* ---------- contact → WhatsApp ---------- */
+			/* ---------- contact → email (Netlify Forms, mailto fallback) ---------- */
 			const form = document.getElementById('contact-form') as HTMLFormElement;
 			const status = form.querySelector<HTMLElement>('.form-status')!;
-			form.addEventListener('submit', (event) => {
+			const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+			form.addEventListener('submit', async (event) => {
 				event.preventDefault();
 				const data = new FormData(form);
 				const name = String(data.get('name') || '').trim();
@@ -689,15 +671,25 @@ const tickerItems = Array.from({ length: 2 }, () => [
 					status.textContent = t('formMissing');
 					return;
 				}
-				const text = [
-					t('waGreeting').replace('{name}', name).replace('{email}', email),
-					t('waTopic').replace('{topic}', topic),
-					'',
-					message,
-				].join('\n');
-				window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
-				status.textContent = t('formOpened');
-				form.reset();
+				data.set('subject', `ra33.us — ${topic} — ${name}`);
+				submitButton.disabled = true;
+				status.textContent = t('formSending');
+				try {
+					const response = await fetch('/', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+						body: new URLSearchParams(data as unknown as Record<string, string>).toString(),
+					});
+					if (!response.ok) throw new Error(String(response.status));
+					status.textContent = t('formSent');
+					form.reset();
+				} catch {
+					const body = `${name} <${email}>\n${topic}\n\n${message}`;
+					window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(`ra33.us — ${topic}`)}&body=${encodeURIComponent(body)}`;
+					status.textContent = t('formFallback');
+				} finally {
+					submitButton.disabled = false;
+				}
 			});
 		</script>
 	</body>
