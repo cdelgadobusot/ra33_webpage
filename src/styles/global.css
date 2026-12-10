@@ -5,21 +5,6 @@
 	--gray-light: 230, 230, 230;
 	--gray-dark: 34, 34, 34;
 	--accent: #111111;
-	--ink: #0b0b0b;
-	--paper: #ffffff;
-	--bone: #f4f2ec;
-	--yellow: #ffd400;
-	--rule: rgba(11, 11, 11, 0.14);
-	--font-display: "Barlow Condensed", "Oswald", sans-serif;
-	--font-number: "Montserrat", sans-serif;
-	--font-slab: "Alfa Slab One", "Rockwell", serif;
-	--font-label: "Oswald", sans-serif;
-	--font-body: "Barlow", "Helvetica Neue", sans-serif;
-}
-
-::selection {
-	background: var(--yellow);
-	color: var(--ink);
 }
 
 *,
@@ -33,7 +18,7 @@ html {
 }
 
 body {
-	font-family: var(--font-body);
+	font-family: "Montserrat", sans-serif;
 	margin: 0;
 	padding: 0;
 	text-align: left;

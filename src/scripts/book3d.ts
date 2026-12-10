@@ -48,14 +48,14 @@ function spineTexture(): THREE.CanvasTexture {
 	g.rotate(Math.PI / 2);
 	g.textBaseline = 'middle';
 	g.fillStyle = '#ffd400';
-	g.font = 'italic 900 78px "Barlow Condensed", sans-serif';
+	g.font = 'italic 900 70px "Montserrat", sans-serif';
 	g.fillText('RETIRED AT', 0, 0);
 	const w1 = g.measureText('RETIRED AT ').width;
 	g.fillStyle = '#ffffff';
 	g.font = '900 80px "Montserrat", sans-serif';
 	g.fillText('33', w1, 2);
 	g.fillStyle = '#ffffff';
-	g.font = '600 50px "Oswald", sans-serif';
+	g.font = '700 44px "Montserrat", sans-serif';
 	g.textAlign = 'right';
 	g.fillText('AURE D. BUSOT', c.height - 150, 2);
 	g.restore();
@@ -132,9 +132,9 @@ export async function initBook(canvas: HTMLCanvasElement) {
 
 	try {
 		await Promise.all([
-			document.fonts.load('italic 900 78px "Barlow Condensed"'),
+			document.fonts.load('italic 900 70px "Montserrat"'),
 			document.fonts.load('900 80px "Montserrat"'),
-			document.fonts.load('600 50px "Oswald"'),
+			document.fonts.load('700 44px "Montserrat"'),
 		]);
 	} catch {
 		/* fonts are optional for the spine */
